@@ -1,3 +1,5 @@
+import { NarrativeText } from '../NarrativeText';
+
 interface MentorNoteProps {
   note: string;
   isEnabled?: boolean;
@@ -15,7 +17,7 @@ export function MentorNote({ note, isEnabled = true }: MentorNoteProps) {
         <span className="font-bold">MENTOR-MODUS</span>
       </div>
       <div className="text-terminal-green-dim leading-relaxed text-sm">
-        {note}
+        <NarrativeText text={note} />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { GameEvent, EventChoice, GameState } from '@kritis/shared';
 import { getVisibleChoices } from '../../engine/eventEngine';
+import { NarrativeText } from '../NarrativeText';
 import { EmailMockup } from '../TerminalUI';
 import { useStoryBackground } from '../../contexts/StoryBackgroundContext';
 import { useTypewriter } from '../../hooks/useTypewriter';
@@ -192,7 +193,7 @@ export function EventCard({ event, state, onChoice, characters = {}, inputBlocke
               </span>
               {choice.terminalCommand && <span className="text-terminal-info mr-1">&gt;</span>}
               {choice.guiCommand && <span className="text-terminal-info mr-1">🖥️</span>}
-              {formatNarrativeText(choice.text, characters)}
+              <NarrativeText text={formatNarrativeText(choice.text, characters)} />
             </span>
             {isRecommended && (
               <span className="text-terminal-success text-xs mt-1 shrink-0">[EMPFOHLEN]</span>
@@ -217,7 +218,7 @@ export function EventCard({ event, state, onChoice, characters = {}, inputBlocke
             <span className={isSelected ? 'text-terminal-green' : 'text-terminal-green-dim'}>[{index + 1}]</span>{' '}
             {choice.terminalCommand && <span className="text-terminal-info">&gt; </span>}
             {choice.guiCommand && <span className="text-terminal-info">🖥️ </span>}
-            {formatNarrativeText(choice.text, characters)}
+            <NarrativeText text={formatNarrativeText(choice.text, characters)} />
           </span>
           {isRecommended && (
             <span className="text-terminal-success text-sm">[EMPFOHLEN]</span>
@@ -256,9 +257,10 @@ export function EventCard({ event, state, onChoice, characters = {}, inputBlocke
   // Story mode layout - floating card over persistent background
   if (isStoryMode) {
     return (
-      <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-8">
-        {/* Spacer to push content to bottom third */}
-        <div className="flex-1 min-h-[30vh]" />
+      <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-16">
+        {/* Drueckt kurze Karten nach unten und gibt nach, wenn der Text Platz
+            braucht. Das Minimum haelt die feste Statusleiste oben frei. */}
+        <div className="flex-1 min-h-[5rem]" />
 
         {/* Event content card */}
         <div className="max-w-3xl mx-auto w-full">
@@ -279,8 +281,10 @@ export function EventCard({ event, state, onChoice, characters = {}, inputBlocke
 
             {/* Description */}
             <div className="px-5 py-4">
-              <div className="whitespace-pre-wrap text-gray-200 leading-relaxed text-[15px] max-h-[35vh] overflow-auto pr-2">
-                {typewriter.text}
+              <div className="whitespace-pre-wrap text-gray-200 leading-relaxed text-[15px] break-words" data-testid="story-text">
+                {/* Kein innerer Scrollkasten: Auf dem Desktop versteckte er die
+                    halbe erste Karte ohne jeden Hinweis. Es scrollt die Seite. */}
+                <NarrativeText text={description} bis={typewriter.done ? undefined : typewriter.text.length} />
               </div>
             </div>
 
@@ -316,7 +320,7 @@ export function EventCard({ event, state, onChoice, characters = {}, inputBlocke
       <h2 className="text-xl mb-4">&gt; {event.title}</h2>
 
       <div className="min-w-0 max-w-full overflow-x-auto whitespace-pre-wrap mb-6 text-terminal-green-dim leading-relaxed">
-        {formatNarrativeText(event.description, characters)}
+        <NarrativeText text={description} />
       </div>
 
       {mailComposeBlock}

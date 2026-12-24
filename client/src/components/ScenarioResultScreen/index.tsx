@@ -1,5 +1,6 @@
 // client/src/components/ScenarioResultScreen/index.tsx
 import { ScenarioChoice, SolvedBranch } from '@kritis/shared';
+import { NarrativeText } from '../NarrativeText';
 import { getOutcomeColor, getOutcomeLabel, calculateScenarioEffects } from '../../engine/scenarioEngine';
 
 interface ScenarioResultScreenProps {
@@ -91,14 +92,14 @@ export function ScenarioResultScreen({ choice, bsiReference, onContinue, solvedB
         <div className="border border-terminal-success p-4 mb-6">
           <div className="text-terminal-success mb-2">─ BEFUND ─</div>
           <div className="text-terminal-green-dim leading-relaxed whitespace-pre-wrap">
-            {solvedBranch.resultText}
+            <NarrativeText text={solvedBranch.resultText} />
           </div>
         </div>
       )}
 
       {/* Consequence */}
       <div className="mb-6 text-terminal-green-dim leading-relaxed whitespace-pre-wrap">
-        {choice.consequence}
+        <NarrativeText text={choice.consequence} />
       </div>
 
       {/* Lesson learned */}
@@ -106,7 +107,7 @@ export function ScenarioResultScreen({ choice, bsiReference, onContinue, solvedB
         <div className="border border-terminal-info p-4 mb-6">
           <div className="text-terminal-info mb-2">─ LERNEFFEKT ─</div>
           <div className="text-terminal-green-dim">
-            {choice.lesson}
+            <NarrativeText text={choice.lesson} />
           </div>
         </div>
       )}

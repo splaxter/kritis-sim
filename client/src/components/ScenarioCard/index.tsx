@@ -1,6 +1,7 @@
 import { Scenario, ScenarioChoice } from '@kritis/shared';
 import { getUrgencyColor, getUrgencyLabel } from '../../engine/scenarioEngine';
 import { getContactById, getRandomCatchphrase } from '../../content/packs';
+import { NarrativeText } from '../NarrativeText';
 import { useState, useEffect, useRef } from 'react';
 import {
   Portrait,
@@ -124,7 +125,7 @@ export function ScenarioCard({ scenario, onChoice, inputBlocked = false }: Scena
           )}
           <div className="flex-1">
             <span className="text-terminal-info font-bold">{primaryNpc.name}:</span>
-            <p className="text-terminal-green-dim italic mt-1">"{npcBark}"</p>
+            <p className="text-terminal-green-dim italic mt-1">"<NarrativeText text={npcBark} />"</p>
           </div>
         </div>
       )}
@@ -135,7 +136,7 @@ export function ScenarioCard({ scenario, onChoice, inputBlocked = false }: Scena
           the platform's font metrics, so it shows up on CI before it shows up
           locally. min-w-0 keeps it shrinkable inside flex ancestors. */}
       <div className="min-w-0 whitespace-pre-wrap break-words mb-6 text-terminal-green-dim leading-relaxed">
-        {scenario.flavorText}
+        <NarrativeText text={scenario.flavorText} />
       </div>
 
       {/* Choices */}
@@ -154,7 +155,7 @@ export function ScenarioCard({ scenario, onChoice, inputBlocked = false }: Scena
             }`}
           >
             <span className="text-terminal-green-dim">[{choice.id}]</span>{' '}
-            {choice.text}
+            <NarrativeText text={choice.text} />
           </button>
         ))}
       </div>

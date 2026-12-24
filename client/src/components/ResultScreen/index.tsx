@@ -1,5 +1,6 @@
 // client/src/components/ResultScreen/index.tsx
 import { EventChoice, EventEffects, SolvedBranch } from '@kritis/shared';
+import { NarrativeText } from '../NarrativeText';
 import { MentorNote } from '../MentorNote';
 import { formatNarrativeText } from '../../engine/formatNarrativeText';
 
@@ -174,20 +175,20 @@ export function ResultScreen({ choice, onContinue, characters = {}, mentorNote, 
           <div className="bg-terminal-success/10 border-l-4 border-terminal-success p-4 mb-5 rounded-r">
             <div className="text-terminal-success text-sm font-medium mb-1">Befund</div>
             <div className="text-gray-200 leading-relaxed whitespace-pre-wrap">
-              {solvedBranch.resultText}
+              <NarrativeText text={solvedBranch.resultText} />
             </div>
           </div>
         )}
 
-        <div className="mb-5 text-gray-200 leading-relaxed">
-          {formatNarrativeText(choice.resultText, characters)}
+        <div className="mb-5 text-gray-200 leading-relaxed whitespace-pre-wrap">
+          <NarrativeText text={formatNarrativeText(choice.resultText, characters)} />
         </div>
 
         {choice.teachingMoment && (
           <div className="bg-terminal-info/10 border-l-4 border-terminal-info p-4 mb-5 rounded-r">
             <div className="text-terminal-info text-sm font-medium mb-1">Lerneffekt</div>
             <div className="text-gray-300 text-sm">
-              {choice.teachingMoment}
+              <NarrativeText text={choice.teachingMoment} />
             </div>
             {choice.unlocks && choice.unlocks.length > 0 && (
               <div className="mt-2 text-terminal-success text-sm">
@@ -235,20 +236,20 @@ export function ResultScreen({ choice, onContinue, characters = {}, mentorNote, 
         <div className="border border-terminal-success p-4 mb-6">
           <div className="text-terminal-success mb-2">- BEFUND -</div>
           <div className="text-terminal-green-dim leading-relaxed whitespace-pre-wrap">
-            {solvedBranch.resultText}
+            <NarrativeText text={solvedBranch.resultText} />
           </div>
         </div>
       )}
 
-      <div className="mb-6 text-terminal-green-dim leading-relaxed">
-        {formatNarrativeText(choice.resultText, characters)}
+      <div className="mb-6 text-terminal-green-dim leading-relaxed whitespace-pre-wrap">
+        <NarrativeText text={formatNarrativeText(choice.resultText, characters)} />
       </div>
 
       {choice.teachingMoment && (
         <div className="border border-terminal-info p-4 mb-6">
           <div className="text-terminal-info mb-2">- LERNEFFEKT -</div>
           <div className="text-terminal-green-dim">
-            {choice.teachingMoment}
+            <NarrativeText text={choice.teachingMoment} />
           </div>
           {choice.unlocks && choice.unlocks.length > 0 && (
             <div className="mt-2 text-terminal-success">

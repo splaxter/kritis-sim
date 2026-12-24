@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { EventEffects, GuiContext, Skills, GameModeId, SolvedBranch } from '@kritis/shared';
 import { FluentProvider, webDarkTheme, makeStyles, tokens } from '@fluentui/react-components';
+import { NarrativeText } from '../NarrativeText';
 import { WindowFrame } from './WindowFrame';
 import { TaskManager } from './apps/TaskManager';
 import { EventViewer } from './apps/EventViewer';
@@ -244,7 +245,7 @@ export function WindowsLevel({ context, onSolved, onCancel, briefingOverride }: 
       {/* GUI body, rendered inside Fluent's theme provider */}
       <FluentProvider theme={webDarkTheme} className="flex-1" style={{ background: 'transparent' }}>
         <div className={styles.desktop}>
-          {briefing && <div className={styles.briefing}>{briefing}</div>}
+          {briefing && <div className={styles.briefing}><NarrativeText text={briefing} /></div>}
 
           {/* UAC is a secure-desktop modal — no window chrome. Other apps run in a window. */}
           {context.app === 'uac' ? (
@@ -263,7 +264,7 @@ export function WindowsLevel({ context, onSolved, onCancel, briefingOverride }: 
             <div className={styles.hints}>
               {visibleHints.map((h, i) => (
                 <div key={i} className={styles.hint}>
-                  💡 {h}
+                  💡 <NarrativeText text={h} />
                 </div>
               ))}
             </div>
@@ -273,7 +274,7 @@ export function WindowsLevel({ context, onSolved, onCancel, briefingOverride }: 
             <div className={styles.successOverlay}>
               <div className={styles.successCard}>
                 <div style={{ fontSize: 22, marginBottom: 8 }}>✓ Aufgabe abgeschlossen</div>
-                {resultText && <div style={{ opacity: 0.9 }}>{resultText}</div>}
+                {resultText && <div style={{ opacity: 0.9 }}><NarrativeText text={resultText} /></div>}
               </div>
             </div>
           )}

@@ -282,8 +282,8 @@ export function GameScreen({
           )}
 
           {!cinematic && phase === 'playing' && contentType === 'scenario' && currentScenario && (
-            <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-8">
-              <div className="flex-1 min-h-[30vh]" />
+            <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-16">
+              <div className="flex-1 min-h-[5rem]" />
               <div className="max-w-3xl mx-auto w-full">
                 <div className="bg-black/85 backdrop-blur-md border border-terminal-green/40 rounded-lg p-5">
                   <ScenarioCard
@@ -297,8 +297,8 @@ export function GameScreen({
           )}
 
           {phase === 'result' && contentType === 'event' && lastChoice && (
-            <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-8">
-              <div className="flex-1 min-h-[30vh]" />
+            <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-16">
+              <div className="flex-1 min-h-[5rem]" />
               <div className="max-w-3xl mx-auto w-full">
                 <div className="bg-black/85 backdrop-blur-md border border-terminal-green/40 rounded-lg overflow-hidden">
                   <ResultScreen
@@ -317,8 +317,8 @@ export function GameScreen({
           )}
 
           {phase === 'result' && contentType === 'scenario' && lastScenarioChoice && (
-            <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-8">
-              <div className="flex-1 min-h-[30vh]" />
+            <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-16">
+              <div className="flex-1 min-h-[5rem]" />
               <div className="max-w-3xl mx-auto w-full">
                 <div className="bg-black/85 backdrop-blur-md border border-terminal-green/40 rounded-lg p-5">
                   <ScenarioResultScreen
@@ -349,13 +349,15 @@ export function GameScreen({
 
         {/* Back affordance (only while a card is active — never on result) */}
         {backAction && onBack && !cinematic && (
-          <div className="fixed bottom-3 left-3 z-30">
+          <div className="fixed bottom-3 left-3 z-30 rounded bg-black/90 px-2">
             <BackButton label={backAction.label} onClick={onBack} />
           </div>
         )}
 
-        {/* Dezenter Sound-Hinweis (nur Story-Layout) */}
-        <div className="fixed bottom-1 left-0 right-0 z-20 text-terminal-green/40 text-xs text-center mt-2 pointer-events-none">
+        {/* Dezenter Sound-Hinweis (nur Story-Layout). Neben der Karte, nicht
+            darauf: mittig lag er ueber der letzten Antwort. Ohne freien Rand
+            entfaellt er — dort fehlt meist auch die Taste. */}
+        <div className="fixed bottom-3 right-3 z-20 hidden text-xs text-terminal-green/60 pointer-events-none lg:block">
           [M] Sound {soundOn ? 'an' : 'aus'}
         </div>
       </div>

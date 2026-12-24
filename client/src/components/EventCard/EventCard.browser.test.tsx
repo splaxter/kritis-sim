@@ -143,6 +143,6 @@ describe('EventCard scrolling', () => {
       choices: [choice({ terminalCommand: true })],
     }));
 
-    expect(screen.getByText('═'.repeat(80))).toHaveClass('min-w-0', 'max-w-full', 'overflow-x-auto');
+    expect(screen.getByText('═'.repeat(80)).parentElement).toHaveClass('min-w-0', 'max-w-full', 'overflow-x-auto');
   });
 });

@@ -176,11 +176,14 @@ Einsteigermodus bis Woche 2, drei Story-Tage, Lernbereich bis Lektion 1.
 - **`pwdd` galt als `pwd`** — vorbereitete Befehle passten per blossem Praefix.
 - **`[A]`, `[H]` und `[ESC]` standen nur da.** Szenariokarten hatten gar keine
   Tastatur, xterm verschluckte Escape.
+- **Der Story-Text steckte in einem 280-px-Kasten** (erste Karte: 536 px
+  Inhalt), ohne Scroll-Hinweis; „[M] Sound" lag ueber der dritten Antwort. Jetzt
+  scrollt die Seite, `e2e/story-text.spec.ts` misst vier Formate.
+- **`**fett**`, Backticks und Code-Zaeune standen roh im Text.** Spieltexte laufen
+  jetzt durch `components/NarrativeText`; Absaetze in Ergebnistexten bleiben
+  dabei erhalten.
 
 **Offen:**
-- Story-Text ist auf dem Desktop auf 280 px gedeckelt (erste Karte: 536 px
-  Inhalt), ohne Scroll-Hinweis; „[M] Sound" liegt ueber der dritten Antwort.
-- `**fett**` und Code-Zaeune erscheinen roh in den Ereignistexten.
 - „Auswirkungen" zeigt weder Modus-Multiplikatoren noch den Skillgewinn aus der
   geloesten Aufgabe.
 - Lektion 1 zeigt im Terminal kein Aufgabenfeld.
