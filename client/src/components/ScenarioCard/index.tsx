@@ -1,7 +1,7 @@
 import { Scenario, ScenarioChoice } from '@kritis/shared';
 import { getUrgencyColor, getUrgencyLabel } from '../../engine/scenarioEngine';
 import { getContactById, getRandomCatchphrase } from '../../content/packs';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Portrait,
   UrgencyBadge,
@@ -12,6 +12,8 @@ import {
 interface ScenarioCardProps {
   scenario: Scenario;
   onChoice: (choice: ScenarioChoice) => void;
+  /** Ein Dialog liegt darueber: die Karte nimmt keine Tasten an. */
+  inputBlocked?: boolean;
 }
 
 // Map NPC contact IDs to portrait IDs
@@ -27,7 +29,51 @@ const NPC_TO_PORTRAIT: Record<string, NpcId> = {
   'CLOUD365-MARTIN': 'martin',
 };
 
-export function ScenarioCard({ scenario, onChoice }: ScenarioCardProps) {
+export function ScenarioCard({ scenario, onChoice, inputBlocked = false }: ScenarioCardProps) {
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => setSelectedIndex(0), [scenario.id]);
+
+  // Dieselbe Bedienung wie bei Ereignissen (Pfeile, Enter, Ziffern) plus der
+  // Buchstabe, der auf der Karte steht: `[A]` ist ein Versprechen.
+  useEffect(() => {
+    if (inputBlocked) return;
+    const { choices } = scenario;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+
+      const direkt =
+        choices.find((c) => c.id.toLowerCase() === e.key.toLowerCase()) ??
+        (/^[1-9]$/.test(e.key) ? choices[Number(e.key) - 1] : undefined);
+      if (direkt) {
+        e.preventDefault();
+        onChoice(direkt);
+        return;
+      }
+
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const schritt = e.key === 'ArrowUp' ? -1 : 1;
+        const next = (selectedIndex + schritt + choices.length) % choices.length;
+        setSelectedIndex(next);
+        buttonRefs.current[next]?.scrollIntoView?.({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        // Steht der Fokus auf einem anderen Knopf (Speichern, Zurueck), gehoert
+        // Enter diesem Knopf.
+        const fokus = document.activeElement;
+        const eigener = buttonRefs.current.some((b) => b !== null && b === fokus);
+        if (fokus instanceof HTMLButtonElement && !eigener) return;
+        e.preventDefault();
+        onChoice(choices[selectedIndex]);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [inputBlocked, scenario, selectedIndex, onChoice]);
+
   const [npcBark, setNpcBark] = useState<string | null>(null);
 
   // Get random catchphrase from involved NPC on mount
@@ -97,13 +143,24 @@ export function ScenarioCard({ scenario, onChoice }: ScenarioCardProps) {
         {scenario.choices.map((choice, index) => (
           <button
             key={choice.id}
+            ref={(el) => { buttonRefs.current[index] = el; }}
             onClick={() => onChoice(choice)}
-            className="w-full text-left p-3 border border-terminal-border hover:bg-terminal-bg-highlight hover:border-terminal-green transition-colors"
+            onFocus={() => setSelectedIndex(index)}
+            onMouseMove={() => setSelectedIndex(index)}
+            className={`w-full text-left p-3 border transition-colors ${
+              index === selectedIndex
+                ? 'bg-terminal-bg-highlight border-terminal-green'
+                : 'border-terminal-border hover:bg-terminal-bg-highlight hover:border-terminal-green'
+            }`}
           >
             <span className="text-terminal-green-dim">[{choice.id}]</span>{' '}
             {choice.text}
           </button>
         ))}
+      </div>
+
+      <div className="mt-3 text-sm text-terminal-green-muted">
+        [{scenario.choices[0]?.id}-{scenario.choices[scenario.choices.length - 1]?.id}] / [↑↓] [Enter] Auswählen
       </div>
 
       {/* Footer with category info */}

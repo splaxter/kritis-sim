@@ -7,6 +7,13 @@ export interface TerminalCommand {
   pattern: string;
   patternRegex?: string;
   output: string;
+  /**
+   * Fuehrt die Zeile in der echten Shell aus, statt `output` zu drucken. Der
+   * Schritt (`teachesCommand`) zaehlt nur bei Exit 0. `output` dient dann nur
+   * noch dazu, das Dateisystem zu saeen. Nicht mit `isSolution` /
+   * `isPartialSolution` kombinieren.
+   */
+  realShell?: boolean;
   teachesCommand?: string;
   skillGain?: Partial<Skills>;
   isPartialSolution?: boolean;

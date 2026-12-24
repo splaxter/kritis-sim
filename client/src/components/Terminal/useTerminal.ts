@@ -96,6 +96,11 @@ export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, 
     term.open(terminalRef.current);
     fitAddon.fit();
 
+    // Escape gehoert der App (`[ESC] Abbrechen`), nicht der Shell. xterm nimmt
+    // die Taste sonst an sich und haelt das Ereignis auf — die Beschriftung
+    // versprach dann etwas, das nur ohne Fokus im Terminal funktionierte.
+    term.attachCustomKeyEventHandler((e) => e.key !== 'Escape');
+
     const session = new TerminalSession({
       shell,
       context,

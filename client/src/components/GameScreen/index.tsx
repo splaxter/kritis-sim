@@ -52,6 +52,8 @@ interface GameScreenProps {
   /** hierarchical back affordance, resolved by App so ESC and this button match */
   backAction?: BackAction | null;
   onBack?: () => void;
+  /** Ein Dialog liegt ueber dem Spiel: nichts dahinter reagiert auf Tasten. */
+  inputBlocked?: boolean;
 }
 
 export function GameScreen({
@@ -76,6 +78,7 @@ export function GameScreen({
   learningNudge,
   backAction,
   onBack,
+  inputBlocked = false,
 }: GameScreenProps) {
   const isStoryMode = state.isStoryMode;
 
@@ -83,7 +86,7 @@ export function GameScreen({
   const [soundOn, setSoundOn] = useState(soundEngine.isEnabled());
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (phase === 'terminal') return;
+      if (phase === 'terminal' || inputBlocked) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -92,7 +95,7 @@ export function GameScreen({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase]);
+  }, [phase, inputBlocked]);
 
   // Cinema-beat state: fullscreen chapter title cards + key-event beats
   const prevChapterRef = useRef<string | null>(null);
@@ -153,7 +156,7 @@ export function GameScreen({
   // Handle keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (phase === 'result' && e.key === 'Enter') {
+      if (!inputBlocked && phase === 'result' && e.key === 'Enter') {
         onContinue();
       }
       // Terminal-ESC (cancel-level) is handled by App's central back-nav
@@ -163,7 +166,7 @@ export function GameScreen({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [phase, onContinue]);
+  }, [phase, onContinue, inputBlocked]);
 
   // Get terminal / GUI context from either event or scenario
   const terminalContext = currentEvent?.terminalContext || currentScenario?.terminalContext;
@@ -273,6 +276,7 @@ export function GameScreen({
               event={currentEvent}
               state={state}
               onChoice={onChoice}
+              inputBlocked={inputBlocked}
               characters={characters}
             />
           )}
@@ -285,6 +289,7 @@ export function GameScreen({
                   <ScenarioCard
                     scenario={currentScenario}
                     onChoice={onScenarioChoice}
+                    inputBlocked={inputBlocked}
                   />
                 </div>
               </div>
@@ -371,6 +376,7 @@ export function GameScreen({
             event={currentEvent}
             state={state}
             onChoice={onChoice}
+            inputBlocked={inputBlocked}
             characters={characters}
           />
         )}
@@ -380,6 +386,7 @@ export function GameScreen({
           <ScenarioCard
             scenario={currentScenario}
             onChoice={onScenarioChoice}
+            inputBlocked={inputBlocked}
           />
         )}
 

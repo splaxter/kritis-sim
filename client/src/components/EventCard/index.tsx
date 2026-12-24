@@ -12,9 +12,11 @@ interface EventCardProps {
   state: GameState;
   onChoice: (choice: EventChoice) => void;
   characters?: Record<string, string>;
+  /** Ein Dialog liegt darueber: die Karte nimmt keine Tasten an. */
+  inputBlocked?: boolean;
 }
 
-export function EventCard({ event, state, onChoice, characters = {} }: EventCardProps) {
+export function EventCard({ event, state, onChoice, characters = {}, inputBlocked = false }: EventCardProps) {
   const visibleChoices = getVisibleChoices(event, state);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -55,10 +57,17 @@ export function EventCard({ event, state, onChoice, characters = {} }: EventCard
 
   // Keyboard navigation
   useEffect(() => {
-    if (visibleChoices.length === 0) return; // null-safety: nothing to drive
+    if (inputBlocked || visibleChoices.length === 0) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       const num = parseInt(e.key);
+
+      // Steht der Fokus auf einem Knopf, gehoert Enter diesem Knopf: ein
+      // fremder (Speichern, Zurueck) loest sich selbst aus, eine per Tab
+      // erreichte Antwort ist die gemeinte — nicht die zuletzt markierte.
+      const fokus = document.activeElement;
+      const fokusIndex = buttonRefs.current.findIndex((b) => b !== null && b === fokus);
+      if (e.key === 'Enter' && fokus instanceof HTMLButtonElement && fokusIndex === -1) return;
 
       // First keypress (Enter or a valid digit) completes the typewriter text
       // instead of selecting — reveal now, choose on the next press.
@@ -85,14 +94,14 @@ export function EventCard({ event, state, onChoice, characters = {} }: EventCard
         setSelectedIndex(prev => (prev + 1) % visibleChoices.length);
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        const choice = visibleChoices[selectedIndex];
+        const choice = visibleChoices[fokusIndex === -1 ? selectedIndex : fokusIndex];
         if (choice) choose(choice);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [visibleChoices, selectedIndex, choose, typewriter.done, typewriter.skip]);
+  }, [inputBlocked, visibleChoices, selectedIndex, choose, typewriter.done, typewriter.skip]);
 
   // Scroll selected button into view only after real keyboard navigation.
   // Mount and hover must not move the document.

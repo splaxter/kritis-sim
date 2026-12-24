@@ -7,6 +7,7 @@
 // Task 4 scope: constructor, getSnapshot(), init() (connect banner + optional
 // beginner auto-hint + first prompt) and the private prompt computation. The
 // keystroke methods (handleData/handleHintRequest/tick) are STUBS returning [].
+import { passtAufMuster } from '../../../engine/befehlsmuster';
 import { TerminalContext, Skills, GameModeId, EventEffects, FeedbackRule, TerminalSolution, SolvedBranch } from '@kritis/shared';
 import { ShellEngine, checkStateGoals, selectFeedback, CommandResult, Completion, formatGrid } from '../../../engine/shell';
 import { buildPrompt } from '../prompt';
@@ -452,18 +453,7 @@ export class TerminalSession {
       // that its exact-case twin triggers.
       const caseInsensitive = this.deps.context.type === 'windows';
       for (const cmd of this.deps.context.commands) {
-        let matches = false;
-        if (cmd.patternRegex) {
-          matches = new RegExp(cmd.patternRegex, caseInsensitive ? 'i' : '').test(trimmed);
-        } else if (caseInsensitive) {
-          const t = trimmed.toLowerCase();
-          const p = cmd.pattern.toLowerCase();
-          matches = t.startsWith(p) || t === p;
-        } else {
-          matches = trimmed.startsWith(cmd.pattern) || trimmed === cmd.pattern;
-        }
-
-        if (matches) {
+        if (passtAufMuster(cmd, trimmed, caseInsensitive)) {
           this.commandsUsed.push(trimmed);
 
           // Honeypot / "seen is seen": fire run-flags the instant this command
@@ -472,6 +462,18 @@ export class TerminalSession {
           // consumer (useGame.setRunFlags).
           if (cmd.setsFlags && cmd.setsFlags.length > 0) {
             this.deps.onFlagsSet(cmd.setsFlags);
+          }
+
+          // Echte Shell statt vorbereiteter Ausgabe: Der Schritt zaehlt nur,
+          // wenn der Befehl auch gelungen ist (`cd gibtsnicht` lehrt kein cd).
+          if (cmd.realShell) {
+            const result = this.deps.shell.execute(trimmed);
+            if (result.exitCode === 0) {
+              this.teachedCommands.add(cmd.pattern);
+              if (cmd.teachesCommand) this.teachedCommands.add(cmd.teachesCommand);
+            }
+            effects.push(...this.handleShellResult(result, trimmed.split(/\s+/)[0]));
+            return effects;
           }
 
           const output = cmd.output;

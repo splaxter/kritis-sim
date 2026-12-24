@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { EventEffects, GuiContext, Skills, GameModeId, SolvedBranch } from '@kritis/shared';
 import { FluentProvider, webDarkTheme, makeStyles, tokens } from '@fluentui/react-components';
 import { WindowFrame } from './WindowFrame';
@@ -110,6 +111,20 @@ export function WindowsLevel({ context, onSolved, onCancel, briefingOverride }: 
     context,
     onSolved,
   });
+
+  // [H] steht auf dem Knopf, also muss die Taste es auch tun — ausser dort, wo
+  // ein Buchstabe Eingabe ist (Felder, Auswahllisten, geoeffnete Menues).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'h' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.defaultPrevented || e.repeat || solved) return;
+      const ziel = e.target instanceof Element ? e.target : null;
+      if (ziel?.closest('input:not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"], [role="menu"], [role="combobox"]')) return;
+      showHint();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showHint, solved]);
 
   const renderApp = () => {
     switch (context.app) {

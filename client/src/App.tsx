@@ -267,12 +267,17 @@ function AppContent() {
     setResumeSave(null); // consumed; the running game re-autosaves from here
   }, [game, resumeSave]);
 
+  const [runLeaveOpen, setRunLeaveOpen] = useState(false);
+
   // Keyboard shortcuts for save/load
   useKeyboardShortcuts({
     onSave: useCallback(() => setSaveLoadModal({ show: true, mode: 'save' }), []),
     onLoad: useCallback(() => setSaveLoadModal({ show: true, mode: 'load' }), []),
     onEscape: useCallback(() => setSaveLoadModal(prev => ({ ...prev, show: false })), []),
-    isEnabled: game.phase === 'playing' || game.phase === 'result',
+    // Nicht, waehrend schon ein Dialog offen ist — sonst legt [S] einen zweiten
+    // ueber „Run verlassen?".
+    isEnabled:
+      (game.phase === 'playing' || game.phase === 'result') && !runLeaveOpen && !saveLoadModal.show,
     isModalOpen: saveLoadModal.show,
   });
 
@@ -488,8 +493,6 @@ function AppContent() {
   // and route through executeBack(). The `anyModalOpen` guard makes the global
   // listener a no-op while any overlay is up, so modal-local ESC still wins and
   // there is never a double action.
-  const [runLeaveOpen, setRunLeaveOpen] = useState(false);
-
   // The menu name-prompt is intentionally NOT here: it's a menu-only inline
   // widget (no ESC of its own, zero effect while phase==='menu' since the
   // resolver returns null there) that would otherwise stay `true` into gameplay
@@ -1020,6 +1023,7 @@ function AppContent() {
         onLoad={() => setSaveLoadModal({ show: true, mode: 'load' })}
         backAction={backAction}
         onBack={() => backAction && executeBack(backAction)}
+        inputBlocked={anyModalOpen}
       />
 
       {/* Confirm leaving an active run → main menu (preserves the run). */}

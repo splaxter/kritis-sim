@@ -1,0 +1,84 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * Was als Taste auf dem Schirm steht, muss die Taste auch tun — und nur sie.
+ * Im echten Browser, weil jsdom beide Ausgangsfehler nicht zeigen konnte: Enter
+ * auf einem Knopf ist dort kein Klick, und xterm (das Escape verschluckte) ist
+ * in den Komponententests ein Stub.
+ */
+async function neuesEinsteigerspiel(page: Page) {
+  await page.goto('/');
+  await expect(page.getByText(/ENTER ZUM STARTEN/)).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('NEUES SPIEL STARTEN')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Freie Simulation')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('SIMULATION WÄHLEN')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Der erste Tag')).toBeVisible();
+}
+const getroffen = (page: Page) => page.getByText('ENTSCHEIDUNG GETROFFEN');
+
+test('„Run fortsetzen" per Enter schliesst nur den Dialog', async ({ page }) => {
+  await neuesEinsteigerspiel(page);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('s'); // darf keinen zweiten Dialog darueberlegen
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('Der erste Tag')).toBeVisible();
+  await expect(getroffen(page)).toHaveCount(0);
+});
+
+test('„Zum Hauptmenü" geht per Tastatur', async ({ page }) => {
+  await neuesEinsteigerspiel(page);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('NEUES SPIEL STARTEN')).toBeVisible();
+});
+
+test('Speichern trifft keine Entscheidung', async ({ page }) => {
+  await neuesEinsteigerspiel(page);
+  await page.keyboard.press('s');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('3');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/in Slot 1 gespeichert/)).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(getroffen(page)).toHaveCount(0);
+  await expect(page.getByText('Der erste Tag')).toBeVisible();
+});
+
+test('Szenario: [A] oeffnet die Aufgabe, [H] gibt einen Hinweis, [ESC] bricht ab', async ({ page }) => {
+  await neuesEinsteigerspiel(page);
+  await page.keyboard.press('1');
+  await expect(getroffen(page)).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Der erste Prozess, der nicht mehr reagiert')).toBeVisible();
+  await page.keyboard.press('a');
+  await expect(page.getByText('[H] Hinweis (3 übrig)')).toBeVisible();
+  await page.keyboard.press('h');
+  await expect(page.getByText('[H] Hinweis (2 übrig)')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Der erste Prozess, der nicht mehr reagiert')).toBeVisible();
+});
+
+test('[ESC] verlaesst das Terminal, waehrend man darin tippt', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText(/ENTER ZUM STARTEN/)).toBeVisible();
+  await page.keyboard.press('Enter');
+  await page.getByText('LERNBEREICH').first().click();
+  await expect(page.getByText('Nächste empfohlene Lektion')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await page.getByText(/Aufgabe starten/).click();
+  await expect(page.locator('.xterm')).toBeVisible();
+  await expect(page.locator('.xterm-helper-textarea')).toBeFocused();
+  await page.keyboard.type('pw');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.xterm')).toHaveCount(0);
+  await expect(page.getByText(/Aufgabe starten/)).toBeVisible();
+});

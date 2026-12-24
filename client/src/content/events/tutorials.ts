@@ -51,39 +51,35 @@ Er zeigt auf deinen Bildschirm. "Öffne mal das Terminal, dann fangen wir an."`,
       username: 'admin',
       currentPath: '~',
       commands: [
+        // Alles echte Shell: Hier soll man sich frei umsehen können. Mit
+        // vorbereiteten Ausgaben zeigte `ls` vier Ordner, von denen sich nur
+        // der im Hinweis genannte betreten liess, und `ls -la` sah aus wie `ls`.
         {
           pattern: 'pwd',
           output: '/home/admin',
+          realShell: true,
           teachesCommand: 'pwd',
           skillGain: { linux: 2 },
         },
         {
           pattern: 'ls',
-          output: `Dokumente  Downloads  logs  scripts`,
+          // Saat für die Ordner; gedruckt wird, was wirklich da ist.
+          output: `drwxr-xr-x 2 admin admin 4096 Mär 15 09:00 Dokumente
+drwxr-xr-x 2 admin admin 4096 Mär 15 08:30 Downloads
+drwxr-xr-x 2 admin admin 4096 Mär 15 08:45 logs
+drwxr-xr-x 2 admin admin 4096 Mär 14 14:00 scripts`,
+          realShell: true,
           teachesCommand: 'ls',
           skillGain: { linux: 2 },
         },
         {
+          // Jeder Ordner zählt, nicht nur der im Hinweis genannte.
           pattern: 'cd Dokumente',
+          patternRegex: '^cd\\s+\\S+$',
           output: '',
+          realShell: true,
           teachesCommand: 'cd',
           skillGain: { linux: 2 },
-        },
-        {
-          pattern: 'cd ..',
-          output: '',
-          skillGain: { linux: 1 },
-        },
-        {
-          pattern: 'ls -la',
-          output: `total 16
-drwxr-xr-x 5 admin admin 4096 Mär 15 09:00 .
-drwxr-xr-x 3 root  root  4096 Mär 14 08:00 ..
-drwxr-xr-x 2 admin admin 4096 Mär 15 09:00 Dokumente
-drwxr-xr-x 2 admin admin 4096 Mär 15 08:30 Downloads
-drwxr-xr-x 2 admin admin 4096 Mär 15 08:45 logs
-drwxr-xr-x 2 admin admin 4096 Mär 14 14:00 scripts`,
-          skillGain: { linux: 3 },
         },
       ],
       solutions: [

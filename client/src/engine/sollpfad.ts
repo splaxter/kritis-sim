@@ -1,3 +1,4 @@
+import { passtAufMuster } from './befehlsmuster';
 import type { GameEvent, TerminalContext } from '@kritis/shared';
 import { LINUX_BEFEHLE, POWERSHELL_BEFEHLE } from './wissensbilanz';
 
@@ -30,10 +31,7 @@ interface Beat {
 /** Portierung des Beat-Matchers: erster Treffer gewinnt. */
 export function trefferBeat(beats: Beat[], getippt: string): Beat | null {
   for (const cmd of beats) {
-    const passt = cmd.patternRegex
-      ? new RegExp(cmd.patternRegex).test(getippt)
-      : getippt.startsWith(cmd.pattern) || getippt === cmd.pattern;
-    if (passt) return cmd;
+    if (passtAufMuster(cmd, getippt)) return cmd;
   }
   return null;
 }

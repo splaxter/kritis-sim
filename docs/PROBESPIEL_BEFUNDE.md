@@ -163,6 +163,32 @@ Kein einziger davon war ein Fehler der App:
 
 ---
 
+## Runde 6 — 24.12.2026: gespielt wie ein Neuling
+
+Einsteigermodus bis Woche 2, drei Story-Tage, Lernbereich bis Lektion 1.
+
+**Behoben:**
+- **Tasten wirkten durch Dialoge hindurch.** Enter auf „Run fortsetzen" traf
+  dahinter eine Entscheidung, und der Dialog blieb offen; `S` dann Enter
+  speicherte und waehlte zugleich Antwort 1.
+- **Das erste Tutorial bestrafte Neugier.** `ls` zeigte vier Ordner, nur der im
+  Hinweis genannte liess sich betreten; `ls -la` sah aus wie `ls`.
+- **`pwdd` galt als `pwd`** — vorbereitete Befehle passten per blossem Praefix.
+- **`[A]`, `[H]` und `[ESC]` standen nur da.** Szenariokarten hatten gar keine
+  Tastatur, xterm verschluckte Escape.
+
+**Offen:**
+- Story-Text ist auf dem Desktop auf 280 px gedeckelt (erste Karte: 536 px
+  Inhalt), ohne Scroll-Hinweis; „[M] Sound" liegt ueber der dritten Antwort.
+- `**fett**` und Code-Zaeune erscheinen roh in den Ereignistexten.
+- „Auswirkungen" zeigt weder Modus-Multiplikatoren noch den Skillgewinn aus der
+  geloesten Aufgabe.
+- Lektion 1 zeigt im Terminal kein Aufgabenfeld.
+- `useGuiLevel` startet seinen Timer in einem State-Updater: unter StrictMode
+  (nur Dev) wird die Belohnung doppelt gebucht.
+
+---
+
 ## Was sauber war
 
 Ein Nichtbefund ist auch ein Ergebnis — und er sagt, wo nicht mehr gesucht

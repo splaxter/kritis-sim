@@ -26,6 +26,7 @@ export const terminalMock = {
       terminalMock.instances.push(this as unknown as MockTerm);
     }
     loadAddon() {}
+    attachCustomKeyEventHandler() {}
     open() {}
     focus() {}
     write(data: string) { this.buffer.push(data); }
