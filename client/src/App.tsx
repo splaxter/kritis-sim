@@ -994,6 +994,7 @@ function AppContent() {
         lastChoice={game.lastChoice}
         lastScenarioChoice={game.lastScenarioChoice}
         lastSolvedBranch={game.lastSolvedBranch}
+        bookedEffects={game.bookedEffects}
         characters={tokenMap}
         onChoice={(choice) => {
           const opensTerminal = choice.terminalCommand && game.currentEvent?.terminalContext;

@@ -182,13 +182,14 @@ Einsteigermodus bis Woche 2, drei Story-Tage, Lernbereich bis Lektion 1.
 - **`**fett**`, Backticks und Code-Zaeune standen roh im Text.** Spieltexte laufen
   jetzt durch `components/NarrativeText`; Absaetze in Ergebnistexten bleiben
   dabei erhalten.
+- **„Auswirkungen" nannte Zahlen aus dem Inhalt, nicht die gebuchten.** Es
+  fehlten Modus-Multiplikator und Skillgewinn der geloesten Aufgabe. Jetzt wird
+  die Differenz vorher/nachher gemessen (`engine/effektDifferenz.ts`).
+- **`useGuiLevel` startete seinen Timer in einem State-Updater** — unter
+  StrictMode (nur Dev) wurde die Belohnung doppelt gebucht.
 
 **Offen:**
-- „Auswirkungen" zeigt weder Modus-Multiplikatoren noch den Skillgewinn aus der
-  geloesten Aufgabe.
 - Lektion 1 zeigt im Terminal kein Aufgabenfeld.
-- `useGuiLevel` startet seinen Timer in einem State-Updater: unter StrictMode
-  (nur Dev) wird die Belohnung doppelt gebucht.
 
 ---
 

@@ -1,10 +1,13 @@
 // client/src/components/ScenarioResultScreen/index.tsx
-import { ScenarioChoice, SolvedBranch } from '@kritis/shared';
+import { EventEffects, ScenarioChoice, SolvedBranch } from '@kritis/shared';
+import { effectItems } from '../EffectList';
 import { NarrativeText } from '../NarrativeText';
 import { getOutcomeColor, getOutcomeLabel, calculateScenarioEffects } from '../../engine/scenarioEngine';
 
 interface ScenarioResultScreenProps {
   choice: ScenarioChoice;
+  /** Tatsaechlich gebuchte Aenderung; ohne sie die Angaben aus dem Inhalt. */
+  bookedEffects?: EventEffects | null;
   bsiReference?: string;
   onContinue: () => void;
   /**
@@ -17,64 +20,8 @@ interface ScenarioResultScreenProps {
   solvedBranch?: SolvedBranch | null;
 }
 
-// Display labels for the actual stat fields the engine touches, so the
-// "Auswirkungen" panel matches what really changes on the bars.
-const SKILL_LABELS: Record<string, string> = {
-  netzwerk: 'Netzwerk',
-  linux: 'Linux',
-  windows: 'Windows',
-  security: 'Security',
-  troubleshooting: 'Troubleshoot',
-  softSkills: 'Soft Skills',
-};
-
-const RELATIONSHIP_LABELS: Record<string, string> = {
-  chef: 'Chef',
-  gf: 'GF',
-  kaemmerer: 'Kämmerer',
-  fachabteilung: 'Fachabtlg.',
-  kollegen: 'Kollegen',
-};
-
-export function ScenarioResultScreen({ choice, bsiReference, onContinue, solvedBranch }: ScenarioResultScreenProps) {
-  // Show the effects that are ACTUALLY applied to the game state (skills,
-  // relationships, stress), not the abstract score/reputation numbers which
-  // never matched the bars (GitHub issue #2).
-  const effects = calculateScenarioEffects(choice);
-
-  const renderDelta = (key: string, label: string, value: number, invert = false) => {
-    if (!value) return null;
-    // For stress, an increase is "bad" (danger); for skills/relationships, up is "good".
-    const good = invert ? value < 0 : value > 0;
-    const color = good ? 'text-terminal-success' : 'text-terminal-danger';
-    const sign = value > 0 ? '+' : '';
-    return (
-      <div key={key} className={color}>
-        {label} {sign}{value}
-      </div>
-    );
-  };
-
-  const renderEffects = () => {
-    const items: JSX.Element[] = [];
-
-    for (const [key, value] of Object.entries(effects.skills ?? {})) {
-      const el = renderDelta(`skill-${key}`, SKILL_LABELS[key] ?? key, value as number);
-      if (el) items.push(el);
-    }
-
-    for (const [key, value] of Object.entries(effects.relationships ?? {})) {
-      const el = renderDelta(`rel-${key}`, RELATIONSHIP_LABELS[key] ?? key, value as number);
-      if (el) items.push(el);
-    }
-
-    const stressEl = renderDelta('stress', 'Stress', effects.stress ?? 0, true);
-    if (stressEl) items.push(stressEl);
-
-    return items;
-  };
-
-  const hasEffects = () => renderEffects().length > 0;
+export function ScenarioResultScreen({ choice, bsiReference, onContinue, solvedBranch, bookedEffects }: ScenarioResultScreenProps) {
+  const effectRows = effectItems(bookedEffects ?? calculateScenarioEffects(choice));
 
   return (
     <div className="border border-terminal-border p-6">
@@ -123,11 +70,11 @@ export function ScenarioResultScreen({ choice, bsiReference, onContinue, solvedB
       )}
 
       {/* Effects */}
-      {hasEffects() && (
+      {effectRows.length > 0 && (
         <div className="border border-terminal-border p-4 mb-6">
           <div className="text-terminal-green-dim mb-2">─ AUSWIRKUNGEN ─</div>
           <div className="grid grid-cols-2 gap-2">
-            {renderEffects()}
+            {effectRows}
           </div>
         </div>
       )}

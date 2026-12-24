@@ -31,6 +31,8 @@ interface GameScreenProps {
   lastScenarioChoice: ScenarioChoice | null;
   /** Der bei einer praktischen Aufgabe tatsaechlich erreichte Loesungszweig. */
   lastSolvedBranch?: SolvedBranch | null;
+  /** Was die letzte Entscheidung an den Werten tatsaechlich veraendert hat. */
+  bookedEffects?: EventEffects | null;
   characters: Record<string, string>;
   onChoice: (choice: EventChoice) => void;
   onScenarioChoice: (choice: ScenarioChoice) => void;
@@ -65,6 +67,7 @@ export function GameScreen({
   lastChoice,
   lastScenarioChoice,
   lastSolvedBranch,
+  bookedEffects,
   characters,
   onChoice,
   onScenarioChoice,
@@ -310,6 +313,7 @@ export function GameScreen({
                     isStoryMode={true}
                     learningCtas={learningResultCtas}
                     solvedBranch={lastSolvedBranch}
+                    bookedEffects={bookedEffects}
                   />
                 </div>
               </div>
@@ -326,6 +330,7 @@ export function GameScreen({
                     bsiReference={currentScenario?.bsiReference}
                     onContinue={onContinue}
                     solvedBranch={lastSolvedBranch}
+                    bookedEffects={bookedEffects}
                   />
                 </div>
               </div>
@@ -403,6 +408,7 @@ export function GameScreen({
             learningCtas={learningResultCtas}
             learningNudge={learningNudge}
             solvedBranch={lastSolvedBranch}
+            bookedEffects={bookedEffects}
           />
         )}
 
@@ -413,6 +419,7 @@ export function GameScreen({
             bsiReference={currentScenario?.bsiReference}
             onContinue={onContinue}
             solvedBranch={lastSolvedBranch}
+            bookedEffects={bookedEffects}
           />
         )}
 

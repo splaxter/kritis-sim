@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { GameState, EventChoice, GameEvent, Scenario, ScenarioChoice, GameModeId, CampaignId, EventEffects, Skills, SolvedBranch } from '@kritis/shared';
 import {
   createInitialState,
@@ -6,6 +6,7 @@ import {
   advanceDay,
   checkGameOver,
 } from '../engine/gameState';
+import { effektDifferenz } from '../engine/effektDifferenz';
 import { calculateScenarioEffects } from '../engine/scenarioEngine';
 import {
   advanceStoryBeat,
@@ -106,6 +107,8 @@ function applyStoryProgression(
 }
 
 interface UseGameReturn {
+  /** Gemessene Aenderung durch die letzte Entscheidung (nur in `result`). */
+  bookedEffects: EventEffects | null;
   state: GameState;
   phase: GamePhase;
   // Event handling
@@ -147,6 +150,16 @@ interface UseGameReturn {
 export function useGame(): UseGameReturn {
   const [state, setState] = useState<GameState>(() => createInitialState());
   const [phase, setPhase] = useState<GamePhase>('menu');
+
+  // Stand vor der letzten Entscheidung. Der Ergebnisbildschirm zeigt die
+  // Differenz; waehrend `result` aendern sich die Werte nicht mehr.
+  const stateRef = useRef(state);
+  useEffect(() => { stateRef.current = state; }, [state]);
+  const [vorEntscheidung, setVorEntscheidung] = useState<GameState | null>(null);
+  const bookedEffects = useMemo(
+    () => (phase === 'result' && vorEntscheidung ? effektDifferenz(vorEntscheidung, state) : null),
+    [phase, vorEntscheidung, state]
+  );
   const [contentType, setContentType] = useState<ContentType>('event');
 
   // Event state
@@ -212,6 +225,7 @@ export function useGame(): UseGameReturn {
   }, []);
 
   const makeChoice = useCallback((choice: EventChoice) => {
+    setVorEntscheidung(stateRef.current);
     setState((prev) => {
       let newState = applyEffects(prev, choice.effects);
 
@@ -266,6 +280,7 @@ export function useGame(): UseGameReturn {
   }, [currentEvent]);
 
   const makeScenarioChoice = useCallback((choice: ScenarioChoice) => {
+    setVorEntscheidung(stateRef.current);
     setState((prev) => {
       // Calculate effects from scenario choice
       const effects = calculateScenarioEffects(choice);
@@ -315,6 +330,7 @@ export function useGame(): UseGameReturn {
     // bei jedem neuen Inhalt zurueckgesetzt, damit nie der Text einer frueheren
     // Loesung an einem spaeteren Ergebnis klebt.
     setLastSolvedBranch(solved ? branch ?? null : null);
+    setVorEntscheidung(stateRef.current);
     // Handle event terminal choice
     if (solved && pendingTerminalChoice) {
       setState((prev) => {
@@ -504,6 +520,7 @@ export function useGame(): UseGameReturn {
     makeChoice,
     makeScenarioChoice,
     lastSolvedBranch,
+    bookedEffects,
     openTerminal,
     openScenarioTerminal,
     closeTerminal,

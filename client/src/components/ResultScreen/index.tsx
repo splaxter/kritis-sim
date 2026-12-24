@@ -1,6 +1,7 @@
 // client/src/components/ResultScreen/index.tsx
 import { EventChoice, EventEffects, SolvedBranch } from '@kritis/shared';
 import { NarrativeText } from '../NarrativeText';
+import { effectItems } from '../EffectList';
 import { MentorNote } from '../MentorNote';
 import { formatNarrativeText } from '../../engine/formatNarrativeText';
 
@@ -30,6 +31,8 @@ interface ResultScreenProps {
    */
   solvedBranch?: SolvedBranch | null;
   choice: EventChoice;
+  /** Tatsaechlich gebuchte Aenderung; ohne sie die Angaben aus dem Inhalt. */
+  bookedEffects?: EventEffects | null;
   onContinue: () => void;
   characters?: Record<string, string>;
   mentorNote?: string;
@@ -41,78 +44,9 @@ interface ResultScreenProps {
   learningNudge?: { onDismiss: () => void };
 }
 
-export function ResultScreen({ choice, onContinue, characters = {}, mentorNote, mentorModeEnabled, isStoryMode, learningCtas, learningNudge, solvedBranch }: ResultScreenProps) {
-  const renderEffects = (effects: EventEffects) => {
-    const items: JSX.Element[] = [];
-
-    if (effects.skills) {
-      for (const [skill, value] of Object.entries(effects.skills)) {
-        if (value) {
-          const color = value > 0 ? 'text-terminal-success' : 'text-terminal-danger';
-          const sign = value > 0 ? '+' : '';
-          items.push(
-            <div key={`skill-${skill}`} className={color}>
-              {skill.charAt(0).toUpperCase() + skill.slice(1)} {sign}{value}
-            </div>
-          );
-        }
-      }
-    }
-
-    if (effects.relationships) {
-      for (const [rel, value] of Object.entries(effects.relationships)) {
-        if (value) {
-          const color = value > 0 ? 'text-terminal-success' : 'text-terminal-danger';
-          const sign = value > 0 ? '+' : '';
-          items.push(
-            <div key={`rel-${rel}`} className={color}>
-              {rel.charAt(0).toUpperCase() + rel.slice(1)} {sign}{value}
-            </div>
-          );
-        }
-      }
-    }
-
-    if (effects.stress) {
-      const color = effects.stress < 0 ? 'text-terminal-success' : 'text-terminal-danger';
-      const sign = effects.stress > 0 ? '+' : '';
-      items.push(
-        <div key="stress" className={color}>
-          Stress {sign}{effects.stress}
-        </div>
-      );
-    }
-
-    if (effects.budget) {
-      const color = effects.budget > 0 ? 'text-terminal-success' : 'text-terminal-danger';
-      const sign = effects.budget > 0 ? '+' : '';
-      items.push(
-        <div key="budget" className={color}>
-          Budget {sign}€{Math.abs(effects.budget).toLocaleString('de-DE')}
-        </div>
-      );
-    }
-
-    if (effects.compliance) {
-      const color = effects.compliance > 0 ? 'text-terminal-success' : 'text-terminal-danger';
-      const sign = effects.compliance > 0 ? '+' : '';
-      items.push(
-        <div key="compliance" className={color}>
-          Compliance {sign}{effects.compliance}%
-        </div>
-      );
-    }
-
-    return items;
-  };
-
-  /**
-   * Ein GUI- oder Terminal-Level trägt seine Belohnung im skillGain der Lösung,
-   * nicht in den Effekten der Start-Auswahl — dessen `effects` sind dann leer.
-   * Ohne diese Prüfung stand über dem leeren Raster trotzdem „AUSWIRKUNGEN".
-   * Beim Durchspielen von „Der erste Eintrag" gefunden.
-   */
-  const effectItems = renderEffects(choice.effects);
+export function ResultScreen({ choice, onContinue, characters = {}, mentorNote, mentorModeEnabled, isStoryMode, learningCtas, learningNudge, solvedBranch, bookedEffects }: ResultScreenProps) {
+  // Leer, wenn sich nichts geaendert hat — dann entfaellt auch die Ueberschrift.
+  const effectRows = effectItems(bookedEffects ?? choice.effects);
 
   // Learning-mode next-step CTAs: exactly one primary action + secondary hub.
   // Primary is "Nächste Lektion" if the track continues, else "Zurück zum
@@ -202,10 +136,10 @@ export function ResultScreen({ choice, onContinue, characters = {}, mentorNote, 
           <MentorNote note={mentorNote} isEnabled={mentorModeEnabled} />
         )}
 
-        {effectItems.length > 0 && (
+        {effectRows.length > 0 && (
           <div className="bg-black/30 rounded p-4 mb-5">
             <div className="text-gray-400 text-xs uppercase tracking-wider mb-2">Auswirkungen</div>
-            <div className="grid grid-cols-2 gap-2 text-sm">{effectItems}</div>
+            <div className="grid grid-cols-2 gap-2 text-sm">{effectRows}</div>
           </div>
         )}
 
@@ -263,10 +197,10 @@ export function ResultScreen({ choice, onContinue, characters = {}, mentorNote, 
         <MentorNote note={mentorNote} isEnabled={mentorModeEnabled} />
       )}
 
-      {effectItems.length > 0 && (
+      {effectRows.length > 0 && (
         <div className="border border-terminal-border p-4 mb-6">
           <div className="text-terminal-green-dim mb-2">- AUSWIRKUNGEN -</div>
-          <div className="grid grid-cols-2 gap-2">{effectItems}</div>
+          <div className="grid grid-cols-2 gap-2">{effectRows}</div>
         </div>
       )}
 

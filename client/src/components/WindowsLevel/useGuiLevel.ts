@@ -56,6 +56,7 @@ export const SOLVE_DELAY_MS = 1600;
 
 export function useGuiLevel({ context, onSolved }: UseGuiLevelArgs): UseGuiLevelResult {
   const [performed, setPerformed] = useState<string[]>([]);
+  const performedRef = useRef<string[]>([]);
   const [solved, setSolved] = useState(false);
   const [resultText, setResultText] = useState<string | null>(null);
   const [visibleHints, setVisibleHints] = useState<string[]>([]);
@@ -78,27 +79,28 @@ export function useGuiLevel({ context, onSolved }: UseGuiLevelArgs): UseGuiLevel
     (interaction: string) => {
       if (solvedRef.current) return;
 
-      setPerformed((prev) => {
-        const next = [...prev, interaction];
-        const met = findMetGuiSolution(context.solutions, next);
-        if (met) {
-          solvedRef.current = true;
-          setSolved(true);
-          setResultText(met.resultText);
-          solveTimerRef.current = setTimeout(() => {
-            solveTimerRef.current = null;
-            // Der ERREICHTE Zweig muss den Ergebnisbildschirm erreichen.
-            // Vorher endete sein Text nach 1,6 s in der GUI, und der Spieler
-            // bekam die Erfolgsgeschichte der Choice — bei einem Fallen-Zweig
-            // also eine Fassung, die es so nicht gegeben hat.
-            onSolved(met.skillGain, met.setsFlags, undefined, {
-              resultText: met.resultText,
-              outcome: met.outcome,
-            });
-          }, SOLVE_DELAY_MS);
-        }
-        return next;
-      });
+      // Ausserhalb des State-Updaters: React darf den mehrfach aufrufen (tut
+      // es unter StrictMode), und der Timer darin buchte die Belohnung doppelt.
+      const next = [...performedRef.current, interaction];
+      performedRef.current = next;
+      setPerformed(next);
+      const met = findMetGuiSolution(context.solutions, next);
+      if (met) {
+        solvedRef.current = true;
+        setSolved(true);
+        setResultText(met.resultText);
+        solveTimerRef.current = setTimeout(() => {
+          solveTimerRef.current = null;
+          // Der ERREICHTE Zweig muss den Ergebnisbildschirm erreichen.
+          // Vorher endete sein Text nach 1,6 s in der GUI, und der Spieler
+          // bekam die Erfolgsgeschichte der Choice — bei einem Fallen-Zweig
+          // also eine Fassung, die es so nicht gegeben hat.
+          onSolved(met.skillGain, met.setsFlags, undefined, {
+            resultText: met.resultText,
+            outcome: met.outcome,
+          });
+        }, SOLVE_DELAY_MS);
+      }
     },
     [context.solutions, onSolved]
   );
@@ -106,7 +108,8 @@ export function useGuiLevel({ context, onSolved }: UseGuiLevelArgs): UseGuiLevel
   const retract = useCallback((interaction: string) => {
     // Nach dem Sieg ist das Level eingefroren — dasselbe Wachthaus wie in emit.
     if (solvedRef.current) return;
-    setPerformed((prev) => prev.filter((i) => i !== interaction));
+    performedRef.current = performedRef.current.filter((i) => i !== interaction);
+    setPerformed(performedRef.current);
   }, []);
 
   const showHint = useCallback(() => {
