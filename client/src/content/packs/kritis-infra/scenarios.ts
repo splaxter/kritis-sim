@@ -462,7 +462,7 @@ Finde heraus: Wer verursacht den Traffic und wohin geht er?`,
               '# Betriebsregel Cloud-Nutzung: Uploads über 100 MB an externe\n' +
               '# Dienste sind vorher beim Informationssicherheitsbeauftragten\n' +
               '# anzumelden. Eine solche Richtlinie GIBT es nicht — sie steht\n' +
-              '# seit 2024 als offener Punkt im Massnahmenplan.\n',
+              '# seit 2024 als offener Punkt im Maßnahmenplan.\n',
           },
         ],
       },
@@ -934,7 +934,7 @@ Du musst koordinieren. Das Update liegt unter /opt/siemens/firmware/ bereit.`,
             content:
               'S7-1200 Firmware Image 4.6.2\n' +
               'Build 2026-02-28, signiert (Siemens AG)\n' +
-              '--- Binaerabbild, im Terminal nicht lesbar ---\n',
+              '--- Binärabbild, im Terminal nicht lesbar ---\n',
           },
           {
             // Der Wert ist die ECHTE Summe der Datei darüber — nachgerechnet
@@ -942,7 +942,7 @@ Du musst koordinieren. Das Update liegt unter /opt/siemens/firmware/ bereit.`,
             // genau die Sorte Nachweis, die dieses Level kritisiert.
             path: '/opt/siemens/firmware/sha256sums.txt',
             content:
-              '24ee2090287734dda8f41c9a4f1a02f324c44241942366233fef3a81d376f2f6  firmware-4.6.2.upd\n',
+              'd511750540b3b840e66d20012b6a691d7f2bf10e23a957f50b92f016a8ed4e95  firmware-4.6.2.upd\n',
           },
           {
             path: '/opt/siemens/firmware/sicherheitshinweis.txt',
@@ -1803,14 +1803,14 @@ Terminal auf SIEM-Server (siem-srv, 192.168.1.100) offen.`,
               '02:15:00 [hoch]     vpn-gw     Anmeldung erfolgreich: admin.extern von 185.243.115.44\n' +
               '02:15:00 [info]     vpn-gw     Konto admin.extern zuletzt benutzt am 11.11.2025\n' +
               '02:18:00 [kritisch] ad-dc01    Weitergabe von Anmeldedaten erkannt (Relay)\n' +
-              '02:22:00 [kritisch] ad-dc01    Neues Konto angelegt: svc-backup, Gruppe Domaenen-Admins\n' +
+              '02:22:00 [kritisch] ad-dc01    Neues Konto angelegt: svc-backup, Gruppe Domänen-Admins\n' +
               '02:25:00 [hoch]     fs01       Massenhaftes Auflisten von Freigaben durch svc-backup\n' +
               '02:28:00 [kritisch] fs01       Auslesen von Anmeldedaten aus dem Arbeitsspeicher\n' +
               '02:30:00 [kritisch] fw-it-ot   Verbindungsversuch svc-backup -> 10.0.0.1: abgewiesen\n' +
               '02:30:01 [kritisch] fw-it-ot   Verbindungsversuch svc-backup -> 10.0.0.254: abgewiesen\n' +
               '02:30:02 [info]     fw-it-ot   keine erfolgreiche Verbindung IT -> OT seit 00:00\n' +
               '\n' +
-              '# Zum Einstieg: Die Anmeldung um 02:15 war gueltig. Das Konto\n' +
+              '# Zum Einstieg: Die Anmeldung um 02:15 war gültig. Das Konto\n' +
               '# admin.extern gehört einem Dienstleister und wurde zuletzt im\n' +
               '# November benutzt — die Zugangsdaten waren abgeflossen, nicht\n' +
               '# erraten. Kein Mailanhang, kein Webexploit, kein Datenträger.\n',

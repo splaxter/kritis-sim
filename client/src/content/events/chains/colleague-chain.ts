@@ -33,7 +33,7 @@ Im Baramundi-Dashboard siehst du die Installation: 23% abgeschlossen.`,
         id: 'baramundi_cover',
         text: 'Den Rollout stoppen und gemeinsam einen Cleanup machen',
         effects: { relationships: { kollegen: 15 }, stress: 20, skills: { windows: 5 } },
-        resultText: 'Ihr stoppt den Job bei 31%. 108 Rechner sind betroffen. Ihr arbeitet die Nacht durch, um den alten Treiber wiederherzustellen. Um 5 Uhr morgens ist alles wieder normal. Henry: "Ich schulde dir was. Grosses."',
+        resultText: 'Ihr stoppt den Job bei 31%. 108 Rechner sind betroffen. Ihr arbeitet die Nacht durch, um den alten Treiber wiederherzustellen. Um 5 Uhr morgens ist alles wieder normal. Henry: "Ich schulde dir was. Großes."',
         choiceTags: ['cover_up', 'loyal'],
         chainTriggers: [{
           targetEventId: 'evt_colleague_loyalty',
@@ -43,7 +43,7 @@ Im Baramundi-Dashboard siehst du die Installation: 23% abgeschlossen.`,
       },
       {
         id: 'baramundi_report',
-        text: '{chef} informieren - das ist zu gross, um es zu verstecken',
+        text: '{chef} informieren - das ist zu groß, um es zu verstecken',
         effects: { relationships: { kollegen: -20, chef: 10 }, stress: 10, compliance: 5 },
         resultText: '{chef} kommt sofort. "Wer? Henry? Verstehe." Henry wird zum Gespräch gebeten. Als er zurückkommt, redet er nicht mehr mit dir.',
         choiceTags: ['report', 'honest'],
@@ -171,14 +171,14 @@ Heute Morgen hörst du ihn zu einem anderen Kollegen sagen: "Pass auf, was du ih
 
 Du hattest nur getan, was richtig war... oder?`,
     involvedCharacters: ['kollege', 'chef'],
-    mentorNote: 'Die Entscheidung zwischen Loyalität und Integrität ist schwer. Beides ist wichtig. Langfristig ist Integrität wichtiger, aber die sozialen Kosten können hoch sein. Such dir Mentoren ausserhalb der direkten Situation.',
+    mentorNote: 'Die Entscheidung zwischen Loyalität und Integrität ist schwer. Beides ist wichtig. Langfristig ist Integrität wichtiger, aber die sozialen Kosten können hoch sein. Such dir Mentoren außerhalb der direkten Situation.',
     choices: [
       {
         id: 'resentment_confront',
         text: 'Henry direkt ansprechen: "Können wir das klären?"',
         requires: { skill: 'softSkills', threshold: 35 },
         effects: { relationships: { kollegen: 5 }, stress: 10, skills: { softSkills: 5 } },
-        resultText: 'Es wird ein schwieriges Gespräch. "Ich musste es melden - 347 Rechner waren betroffen." Henry: "Ich weiss. Macht es trotzdem nicht leichter." Aber die Luft ist etwas leichter danach.',
+        resultText: 'Es wird ein schwieriges Gespräch. "Ich musste es melden - 347 Rechner waren betroffen." Henry: "Ich weiß. Macht es trotzdem nicht leichter." Aber die Luft ist etwas leichter danach.',
         teachingMoment: 'Konflikte ansprechen ist unangenehm, aber Schweigen macht es schlimmer.',
       },
       {

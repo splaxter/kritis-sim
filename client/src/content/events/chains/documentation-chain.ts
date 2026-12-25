@@ -33,7 +33,7 @@ Du schaust auf deinen Kalender. Diese Woche sind schon drei Tickets eskaliert.`,
         effects: { stress: 10, skills: { netzwerk: 5 }, compliance: 5 },
         resultText: 'Du installierst Docusnap und startest den ersten Scan. Es dauert 3 Stunden, aber danach hast du einen aktuellen Überblick über alle 847 Geräte im Netzwerk.',
         choiceTags: ['proactive', 'compliant'],
-        teachingMoment: 'Discovery-Scans am besten ausserhalb der Kernarbeitszeit laufen lassen - sie können Netzwerklast erzeugen.',
+        teachingMoment: 'Discovery-Scans am besten außerhalb der Kernarbeitszeit laufen lassen - sie können Netzwerklast erzeugen.',
       },
       {
         id: 'docusnap_later',
@@ -51,7 +51,7 @@ Du schaust auf deinen Kalender. Diese Woche sind schon drei Tickets eskaliert.`,
         id: 'docusnap_delegate',
         text: '{kollege} fragen, ob er das übernehmen kann',
         effects: { relationships: { kollegen: -5 }, stress: -3 },
-        resultText: '{kollege}: "Ich hab selber genug zu tun. Ausserdem bist DU der Neue, der sich einarbeiten soll." Fair point.',
+        resultText: '{kollege}: "Ich hab selber genug zu tun. Außerdem bist DU der Neue, der sich einarbeiten soll." Fair point.',
         choiceTags: ['delegate_fail'],
       },
       {
@@ -82,14 +82,14 @@ Du erinnerst dich an den USB-Stick mit Docusnap. Der liegt immer noch in deiner 
 
 {chef} schaut dich erwartungsvoll an.`,
     involvedCharacters: ['chef', 'kaemmerer'],
-    mentorNote: 'BSI-Auditoren sind nicht da, um dich fertig zu machen - sie wollen sehen, dass ihr die Risiken kennt und managed. Ehrlichkeit plus konkreter Massnahmenplan kommt besser an als schlechte Ausreden.',
+    mentorNote: 'BSI-Auditoren sind nicht da, um dich fertig zu machen - sie wollen sehen, dass ihr die Risiken kennt und managed. Ehrlichkeit plus konkreter Maßnahmenplan kommt besser an als schlechte Ausreden.',
     choices: [
       {
         id: 'audit_honest',
         text: 'Ehrlich sein: "Die Dokumentation ist veraltet. Ich kann Ihnen zeigen, was wir haben."',
         effects: { compliance: -10, relationships: { chef: -5 }, skills: { softSkills: 5 } },
         resultText: 'Der Prüfer nickt. "Danke für die Ehrlichkeit. Das muss bis zum nächsten Audit behoben sein." Er notiert es als Mangel, aber schreibt auch "kooperativ" in seinen Bericht.',
-        teachingMoment: 'Auditoren schätzen Ehrlichkeit. Ein bekannter Mangel mit Massnahmenplan ist besser als ein verstecktes Problem.',
+        teachingMoment: 'Auditoren schätzen Ehrlichkeit. Ein bekannter Mangel mit Maßnahmenplan ist besser als ein verstecktes Problem.',
       },
       {
         id: 'audit_improvise',
@@ -108,7 +108,7 @@ Du erinnerst dich an den USB-Stick mit Docusnap. Der liegt immer noch in deiner 
       },
       {
         id: 'audit_visio',
-        text: 'Das alte Visio-Diagramm von 2019 zeigen und Aenderungen mündlich erklären',
+        text: 'Das alte Visio-Diagramm von 2019 zeigen und Änderungen mündlich erklären',
         effects: { stress: 10, compliance: -8 },
         resultText: '"Hier haben wir 2021 neue Switches eingebaut, und hier..." Der Prüfer stoppt dich. "Ich brauche dokumentierte, nachvollziehbare Informationen. Nicht mündliche Erläuterungen."',
       },

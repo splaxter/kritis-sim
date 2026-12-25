@@ -297,6 +297,18 @@ sie nicht nochmal Zeit kosten:
   (`AsciiFrame`) hatte keinen eigenen Grund. Er ist jetzt deckend, und
   `e2e/lesbarkeit.spec.ts` meldet jeden Dialogtext ohne deckenden Grund.
 
+- **Kampagnen-Nummern sprangen von 1 auf 3.** Die geheime Kampagne trug die 2.
+  Die offenen zählen jetzt durch, die geheime steht dahinter. Das Kataster
+  schickte Einsteiger für Terminal-Grundlagen in Kampagne 1, die kein einziges
+  Terminal-Level hat; genannt wird jetzt die Einsteiger-Simulation. Beides
+  bewacht `campaignMenu.test.ts`.
+
+- **„Aenderung", „Kaemmerer", „weiss", „Massnahme".** Rund 90 Stellen. Die
+  Rechtschreibwache las nur `content/` und kannte weder diese Wörter noch ss
+  statt ß; sie prüft jetzt alle Texte im Client. ASCII bleiben Pfade, Kennungen
+  und getippte Berichtsfelder. Eine Dateisumme in KRITIS-SC-006 hing am Text
+  und wurde nachgerechnet.
+
 ## Offen — hier weitersuchen
 
 - **Nutzertest mit Terminal-Einsteigern.** Steht seit PR #20 offen und wird von

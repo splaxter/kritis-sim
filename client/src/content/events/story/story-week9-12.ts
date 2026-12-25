@@ -61,9 +61,9 @@ Du wirst noch in der Probezeit sein, wenn die Vorbereitung beginnt. {gf} ist ner
 
 {chef} sagt: "Das wird DEIN Projekt."
 
-Das ist entweder eine grosse Chance oder eine grosse Falle.`,
+Das ist entweder eine große Chance oder eine große Falle.`,
     involvedCharacters: ['chef', 'gf'],
-    mentorNote: 'KRITIS-Audit Vorbereitung: BSI IT-Grundschutz-Kompendium als Checkliste, Gap-Analyse gegen die 10 NIS2-Massnahmenbereiche, Nachweisdokumentation sammeln. Externe Berater für den ersten Audit sind Gold wert - die kennen die Prüfer-Perspektive.',
+    mentorNote: 'KRITIS-Audit Vorbereitung: BSI IT-Grundschutz-Kompendium als Checkliste, Gap-Analyse gegen die 10 NIS2-Maßnahmenbereiche, Nachweisdokumentation sammeln. Externe Berater für den ersten Audit sind Gold wert - die kennen die Prüfer-Perspektive.',
     choices: [
       {
         id: 'all_in',
@@ -166,7 +166,7 @@ Er hat dich noch nicht bemerkt.
 
 Dienstvereinbarung: Private Nutzung während der Arbeitszeit ist untersagt.`,
     involvedCharacters: ['kollege', 'chef'],
-    mentorNote: 'Private Nutzung am Arbeitsplatz: Dienstvereinbarung prüfen. Im OeD meist streng geregelt. Unter vier Augen ansprechen ist fast immer der richtige Weg - es zeigt Loyalität zum Kollegen UND Verantwortungsbewusstsein.',
+    mentorNote: 'Private Nutzung am Arbeitsplatz: Dienstvereinbarung prüfen. Im öD meist streng geregelt. Unter vier Augen ansprechen ist fast immer der richtige Weg - es zeigt Loyalität zum Kollegen UND Verantwortungsbewusstsein.',
     choices: [
       {
         id: 'talk_privately',
@@ -221,7 +221,7 @@ Du denkst an alles, was passiert ist. Die Krisen, die du bewältigt hast. Die Fe
 
 Das ist der Moment.`,
     involvedCharacters: ['chef', 'gf'],
-    mentorNote: 'Probezeitgespräche im OeD: Dein Vorgesetzter muss eine Beurteilung schreiben. Vorbereitung auf Fragen: "Was haben Sie erreicht?", "Wo sehen Sie Verbesserungsbedarf?", "Wie ist die Zusammenarbeit im Team?"',
+    mentorNote: 'Probezeitgespräche im öD: Dein Vorgesetzter muss eine Beurteilung schreiben. Vorbereitung auf Fragen: "Was haben Sie erreicht?", "Wo sehen Sie Verbesserungsbedarf?", "Wie ist die Zusammenarbeit im Team?"',
     choices: [
       {
         id: 'confident_summary',
@@ -330,7 +330,7 @@ Das Chaos ist perfekt: Keine E-Mails, keine Dateien, die Fachabteilung kann nich
 
 "Seit Freitag Abend", sagt {kollege}. "Warum hat niemand was gemacht?!"
 
-{chef} schaut dich an. Er weiss, dass du am Freitag gegangen bist.`,
+{chef} schaut dich an. Er weiß, dass du am Freitag gegangen bist.`,
     involvedCharacters: ['chef', 'kollege'],
     mentorNote: 'Eskalationen nicht zu handeln hat Kosten. Die Frage ist: War es deine Verantwortung?',
     choices: [

@@ -12,7 +12,7 @@ describe('campaign picker registry', () => {
     const listed = listCampaigns().map((c) => c.id);
     // Every registered id must resolve through getCampaign — the guard against a
     // campaign that exists in the roster but can never be loaded.
-    expect(listed).toEqual(['probation', 'audit-trail', 'kataster']);
+    expect(listed).toEqual(['probation', 'kataster', 'audit-trail']);
     for (const id of listed) {
       expect(getCampaign(id).id, `${id} must resolve to itself`).toBe(id);
     }
@@ -70,6 +70,31 @@ describe('campaign picker registry', () => {
     }
   });
 
+  it('die Nummern im Picker laufen lückenlos ab 1 — mit und ohne die geheime Kampagne', () => {
+    // „KAMPAGNE 1" neben „KAMPAGNE 3" sah wie ein Fehler aus und verriet
+    // zugleich, dass etwas fehlt.
+    for (const freigeschaltet of [[], ['audit-trail']]) {
+      const nummern = listVisibleCampaigns(freigeschaltet).map((c) =>
+        Number(/^KAMPAGNE (\d+)/.exec(c.menu.eyebrow)?.[1])
+      );
+      expect(nummern).toEqual(nummern.map((_, i) => i + 1));
+    }
+  });
+
+  it('eine Voraussetzung schickt niemanden in eine Kampagne ohne Terminal', () => {
+    // DAS KATASTER riet ohne CLI-Erfahrung zu Kampagne 1. Die hat kein einziges
+    // Terminal-Level; die Lektionen stehen in der Einsteiger-Simulation.
+    for (const c of listCampaigns()) {
+      for (const [, nr] of (c.menu.prerequisite ?? '').matchAll(/Kampagne (\d+)/g)) {
+        const ziel = listCampaigns().find((k) => k.menu.eyebrow.startsWith(`KAMPAGNE ${nr}`));
+        expect(
+          ziel?.storyEvents.some((e) => e.terminalContext),
+          `${c.id} verweist für Terminal-Grundlagen auf Kampagne ${nr}`
+        ).toBe(true);
+      }
+    }
+  });
+
   it('hides AUDIT TRAIL from the picker until it is unlocked', () => {
     // The normal player sees the two OPEN campaigns; the secret one is absent
     // from the list entirely (not disabled, not greyed out — invisible).
@@ -78,11 +103,11 @@ describe('campaign picker registry', () => {
     expect(listVisibleCampaigns([]).map((c) => c.id)).toEqual(open);
     // An unrelated unlock id must not reveal it either.
     expect(listVisibleCampaigns(['something-else']).map((c) => c.id)).toEqual(open);
-    // Unlocked, it slots back into its registry position — between the two.
+    // Unlocked, it follows the open ones, so their numbers never move.
     expect(listVisibleCampaigns(['audit-trail']).map((c) => c.id)).toEqual([
       'probation',
-      'audit-trail',
       'kataster',
+      'audit-trail',
     ]);
   });
 

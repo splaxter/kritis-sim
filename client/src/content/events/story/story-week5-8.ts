@@ -23,7 +23,7 @@ Drei Positionen stehen zur Diskussion:
 
 {kaemmerer} verschränkt die Arme: "Wir können nur zwei von drei machen dieses Jahr."`,
     involvedCharacters: ['chef', 'kaemmerer', 'gf'],
-    mentorNote: 'Im OeD: Nie alle drei fordern wenn nur zwei möglich sind - du verlierst die Vertrauensbasis beim Kaemmerer. Strategie: Zwei priorisieren, für das dritte einen separaten Antrag mit BSI-Pflicht-Begründung stellen. KRITIS-Keule nur einmal pro Jahr schwingen.',
+    mentorNote: 'Im öD: Nie alle drei fordern wenn nur zwei möglich sind - du verlierst die Vertrauensbasis beim Kämmerer. Strategie: Zwei priorisieren, für das dritte einen separaten Antrag mit BSI-Pflicht-Begründung stellen. KRITIS-Keule nur einmal pro Jahr schwingen.',
     choices: [
       {
         id: 'sophos_backup',
@@ -55,7 +55,7 @@ Drei Positionen stehen zur Diskussion:
         id: 'all_three_kritis',
         text: 'Alle drei mit KRITIS-Pflicht argumentieren',
         effects: { compliance: 15, relationships: { kaemmerer: -15, gf: 5 }, stress: 5 },
-        resultText: '{kaemmerer} wird rot: "Immer diese KRITIS-Keule!" Aber du hast recht - und die {gf} weiss das. "Wir finden das Budget", sagt sie. Der Kaemmerer ist nicht glücklich.',
+        resultText: '{kaemmerer} wird rot: "Immer diese KRITIS-Keule!" Aber du hast recht - und die {gf} weiß das. "Wir finden das Budget", sagt sie. Der Kämmerer ist nicht glücklich.',
         choiceTags: ['aggressive', 'correct'],
         teachingMoment: 'Die KRITIS-Keule funktioniert - aber sie hat politische Kosten. Spar sie für echte Notfälle.',
       },
@@ -79,7 +79,7 @@ Drei Positionen stehen zur Diskussion:
 Auf der einen Seite: Mehr Hände sind gut.
 Auf der anderen: Shadow IT ist real.`,
     involvedCharacters: ['chef'],
-    mentorNote: 'IT-affine Fachbereichs-Mitarbeiter sind Gold wert - aber nur mit klaren Grenzen. Definiere genau was sie dürfen (First-Level-Support, Druckertoner) und was nicht (AD-Aenderungen, Softwareinstallation). Schriftlich.',
+    mentorNote: 'IT-affine Fachbereichs-Mitarbeiter sind Gold wert - aber nur mit klaren Grenzen. Definiere genau was sie dürfen (First-Level-Support, Druckertoner) und was nicht (AD-Änderungen, Softwareinstallation). Schriftlich.',
     choices: [
       {
         id: 'integrate_properly',
@@ -123,7 +123,7 @@ Auf der anderen: Shadow IT ist real.`,
     description: `Freitagmittag. Die Klimaanlage im Serverraum fällt aus.
 
 Aktuelle Temperatur: 28 Grad. Tendenz: steigend.
-Draussen: 32 Grad. Hochsommer.
+Draußen: 32 Grad. Hochsommer.
 Haustechnik: "Wir sind unterbesetzt, frühestens Montag."
 
 Du hast vielleicht zwei Stunden bevor es kritisch wird. Die Server laufen noch, aber nicht mehr lange.`,
@@ -137,7 +137,7 @@ Du hast vielleicht zwei Stunden bevor es kritisch wird. Die Server laufen noch, 
         resultText: 'Du rufst den Baumarkt an: Letzte mobile Klimaanlage, 199 Euro, selbst abholen. Eine Stunde später läuft sie. Nicht schön, aber funktioniert.',
         choiceTags: ['creative', 'pragmatic'],
         setsFlags: ['klimakrise_geloest'],
-        teachingMoment: 'Notfallmassnahmen müssen schnell sein, nicht perfekt. Improvisation ist erlaubt.',
+        teachingMoment: 'Notfallmaßnahmen müssen schnell sein, nicht perfekt. Improvisation ist erlaubt.',
       },
       {
         id: 'shutdown_servers',
@@ -179,7 +179,7 @@ Risiko: Du bist der Einzige, der es kann.
 
 {chef} schaut dich an: "Was schlägst du vor?"`,
     involvedCharacters: ['chef'],
-    mentorNote: 'Open Source im KRITIS-Umfeld ist möglich, aber: Du brauchst Wartungskonzept, Patch-Prozess, und Zweitexperten. Wenn nur DU OPNsense kannst und krank wirst, steht alles. OeD-Vergaberecht bei Umstellungen beachten!',
+    mentorNote: 'Open Source im KRITIS-Umfeld ist möglich, aber: Du brauchst Wartungskonzept, Patch-Prozess, und Zweitexperten. Wenn nur DU OPNsense kannst und krank wirst, steht alles. Vergaberecht im öD bei Umstellungen beachten!',
     choices: [
       {
         id: 'opnsense_migration',
@@ -228,7 +228,7 @@ Der Exchange-Server schaltet sich mit einem Notfall-Shutdown ab. Dann der Filese
 
 Die {gf} ruft persönlich an: "Was ist los?! Niemand kann arbeiten!"
 
-Du stehst vor einem Serverraum voller heisser, stiller Maschinen.`,
+Du stehst vor einem Serverraum voller heißer, stiller Maschinen.`,
     involvedCharacters: ['chef', 'gf'],
     mentorNote: 'Nach einem thermischen Shutdown: Server NICHT sofort wieder einschalten! Abkühlen lassen (mindestens 30 Minuten), Festplatten prüfen (SMART-Werte), dann kontrolliert hochfahren. Hitze killt Hardware.',
     choices: [

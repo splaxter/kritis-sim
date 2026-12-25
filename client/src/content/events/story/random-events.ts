@@ -23,7 +23,7 @@ export const randomFlavorEvents: GameEvent[] = [
 
 Die Fachabteilung ruft an: "Warum macht der Computer das JETZT?!"`,
     involvedCharacters: [],
-    mentorNote: 'WSUS-Einstellungen: Updates nur ausserhalb der Arbeitszeit, Neustart nur nachts. Oder: Maintenance Windows in Baramundi konfigurieren.',
+    mentorNote: 'WSUS-Einstellungen: Updates nur außerhalb der Arbeitszeit, Neustart nur nachts. Oder: Maintenance Windows in Baramundi konfigurieren.',
     choices: [
       {
         id: 'let_finish',
@@ -124,7 +124,7 @@ Der Serverraum ist 28 Grad warm.`,
     title: 'Die Warnung',
     description: `Du findest einen Post-it am Server: "NICHT AUSSCHALTEN!!!! - 2019"
 
-Was passiert, wenn man ihn ausschaltet? Niemand weiss es mehr.
+Was passiert, wenn man ihn ausschaltet? Niemand weiß es mehr.
 
 Willst du es rausfinden?`,
     involvedCharacters: [],
@@ -261,7 +261,7 @@ Du schaust auf das Faxgerät in der Ecke. Es hat seit 2019 keinen Strom mehr.`,
     title: 'Die Steam-Frage',
     description: `{kollege} fragt beiläufig: "Kann man eigentlich Steam auf dem Dienstrechner...?"
 
-Er schaut dich mit grossen Augen an.`,
+Er schaut dich mit großen Augen an.`,
     involvedCharacters: ['kollege'],
     choices: [
       {
@@ -473,7 +473,7 @@ Die Poststelle hat 200 Briefe zu scannen.`,
         id: 'fix_scanner',
         text: 'Papier vorsichtig entfernen',
         effects: { stress: 3 },
-        resultText: 'Nach 15 Minuten Fummelei ist das Papier draussen. Der Scanner läuft wieder. Bis nächste Woche.',
+        resultText: 'Nach 15 Minuten Fummelei ist das Papier draußen. Der Scanner läuft wieder. Bis nächste Woche.',
       },
     ],
     tags: ['random', 'support', 'hardware'],

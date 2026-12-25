@@ -20,6 +20,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
 // import.meta.dirname is native (Node 20.11+); fall back to the file URL only
 // when it is absent and the URL is genuinely file-scheme (avoids the jsdom-run
@@ -74,6 +75,25 @@ function* tsFiles(dir: string): Generator<string> {
   }
 }
 
+/** Dateipfade und Dateinamen bleiben ASCII (`/etc/firewall/aenderungen.log`). */
+const PFAD = /(?:[~\w.-]*\/)+[\w.-]+|\b[\w-]+\.(?:txt|log|md|conf|ya?ml|sh|csv|webp)\b/g;
+const UMSCHRIFT = /aenderung|aerger|binaer|domaene|gueltig|jaehrlich|gefuehrt|ueberschreit/i;
+/** Gross geschrieben: `{kaemmerer}` und `kaemmerer` sind Platzhalter und Kennungen. */
+const NAMEN = /^(Kaemmerer|OeD)/;
+/** Klein `verstoss` ist ein Berichtsfeld, das man tippt, und bleibt deshalb ASCII. */
+const ESZETT = new RegExp(
+  '[Mm]assnahm|Verstoss|[Aa]usser(?!t|n)|[Dd]raussen|[Ss]chliess|[Ss]chiess|^[Gg]ross|' +
+  '[Hh]eiss|^[Ww]eiss|^Spass|[Aa]usmass$|[Bb]ussgeld|[Ss]trasse|dreissig|gemäss|mässig|[Gg]rüss|süss|^sass(en)?$'
+);
+
+function* quelldateien(dir: string): Generator<string> {
+  for (const entry of readdirSync(dir)) {
+    const p = join(dir, entry);
+    if (statSync(p).isDirectory()) yield* quelldateien(p);
+    else if (/\.tsx?$/.test(p) && !/\.test\.tsx?$/.test(p)) yield p;
+  }
+}
+
 describe('German orthography', () => {
   it('display text contains no ASCII-transliterated umlauts', () => {
     const offenders: string[] = [];
@@ -100,5 +120,42 @@ describe('German orthography', () => {
         `whitelist reasoning in this file's header instead of deleting the stem.\n` +
         offenders.slice(0, 40).join('\n')
     ).toEqual([]);
+  });
+
+  /**
+   * Der Test oben liest Zeilen und nur `content/`. Dadurch blieben „Aenderung"
+   * (kein Stamm der Liste), jedes ss statt ß und alle Texte ausserhalb des
+   * Inhalts (Fehlermeldungen der Shell, Impressum) unbemerkt. Hier zaehlen die
+   * TEXTE im Quelltext: Zeichenketten mit Leerzeichen, einzelne grossgeschriebene Woerter und
+   * JSX-Text, keine
+   * Kommentare, keine Kennungen, keine Pfade.
+   */
+  it('kein Text im ganzen Client nutzt ae/oe/ue oder ss, wo ä/ö/ü/ß hingehört', () => {
+    const src = join(CONTENT_ROOT, '..');
+    const funde: string[] = [];
+    for (const wurzel of [src, join(src, '../../shared/src')]) {
+      for (const datei of quelldateien(wurzel)) {
+        const quelle = ts.createSourceFile(
+          datei, readFileSync(datei, 'utf8'), ts.ScriptTarget.Latest, true,
+          datei.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+        );
+        const besuche = (n: ts.Node): void => {
+          const istText = ts.isStringLiteralLike(n) || ts.isJsxText(n) || ts.isTemplateHead(n) ||
+            ts.isTemplateMiddleOrTemplateTail(n);
+          if (istText && (ts.isJsxText(n) || /\s/.test(n.text.trim()) || /^\p{Lu}\p{Ll}+$/u.test(n.text))) {
+            const text = n.text.replace(PFAD, ' ');
+            for (const wort of text.match(/[\p{L}\p{N}_]+/gu) ?? []) {
+              if (wort.includes('_') || !(BLACKLIST.test(wort) || UMSCHRIFT.test(wort) ||
+                NAMEN.test(wort) || ESZETT.test(wort))) continue;
+              const zeile = quelle.getLineAndCharacterOfPosition(n.getStart()).line + 1;
+              funde.push(`${relative(src, datei)}:${zeile} "${wort}"`);
+            }
+          }
+          ts.forEachChild(n, besuche);
+        };
+        besuche(quelle);
+      }
+    }
+    expect(funde, `${funde.length} Fund(e):\n${funde.slice(0, 120).join('\n')}`).toEqual([]);
   });
 });

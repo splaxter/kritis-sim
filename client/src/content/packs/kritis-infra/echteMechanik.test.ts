@@ -174,7 +174,7 @@ describe('KRITIS-SC-003 — der Alarm nennt den Weg, nicht die Ursache', () => {
     expect(ausgaben[0].output, 'der Alarm erklaert seinen eigenen Quellbegriff').toMatch(/nicht den, der ihn/);
     expect(ausgaben[1].output).toMatch(/user\.schmidt/);
     expect(ausgaben[2].output, 'Google steht als zugelassen drin').toMatch(/142\.250\.0\.0\/15\s+Google/);
-    expect(ausgaben[2].output, 'und die fehlende Richtlinie ebenfalls').toMatch(/offener Punkt im Massnahmenplan/);
+    expect(ausgaben[2].output, 'und die fehlende Richtlinie ebenfalls').toMatch(/offener Punkt im Maßnahmenplan/);
   });
 });
 

@@ -130,7 +130,7 @@ export const ncCommand: ShellCommand = {
       return {
         output: '',
         exitCode: 1,
-        error: 'nc: Dieses Terminal kann nur pruefen, ob ein Port offen ist — nimm nc -z (ggf. mit -v).',
+        error: 'nc: Dieses Terminal kann nur prüfen, ob ein Port offen ist — nimm nc -z (ggf. mit -v).',
       };
     }
 

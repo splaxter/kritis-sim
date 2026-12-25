@@ -652,7 +652,7 @@ export const resolveDnsNameCommand: ShellCommand = {
       return {
         output: '',
         exitCode: 1,
-        error: `Resolve-DnsName : ${name} : Zeitueberschreitung bei der DNS-Anforderung (DNS server failure)`,
+        error: `Resolve-DnsName : ${name} : Zeitüberschreitung bei der DNS-Anforderung (DNS server failure)`,
       };
     }
 
