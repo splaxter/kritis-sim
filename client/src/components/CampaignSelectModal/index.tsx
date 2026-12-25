@@ -8,6 +8,7 @@ import {
 } from '../../content/campaigns';
 import { readUnlockedCampaigns, unlockCampaign } from '../../engine/unlocks';
 import { trackCampaignUnlocked } from '../../engine/telemetry';
+import { beiMausbewegung } from '../../hooks/mausauswahl';
 
 interface CampaignSelectModalProps {
   playerId: string;
@@ -171,7 +172,7 @@ export function CampaignSelectModal({ playerId, onSelect, onClose }: CampaignSel
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onSelect(campaign.id)}
-                    onMouseEnter={() => selectOption(index)}
+                    onMouseMove={beiMausbewegung(() => selectOption(index))}
                     onFocus={() => selectOption(index)}
                     className={`group relative min-h-52 overflow-hidden border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-terminal-green focus-visible:ring-offset-2 focus-visible:ring-offset-black ${
                       selected
@@ -179,7 +180,7 @@ export function CampaignSelectModal({ playerId, onSelect, onClose }: CampaignSel
                         : 'border-terminal-border bg-black/20 hover:border-terminal-info hover:bg-terminal-info/5'
                     }`}
                   >
-                    <div className="absolute right-3 top-1 font-mono text-5xl font-bold text-terminal-green/10">
+                    <div aria-hidden="true" className="absolute right-3 top-1 font-mono text-5xl font-bold text-terminal-green/10">
                       {String(index + 1).padStart(2, '0')}
                     </div>
                     <div className="relative flex h-full flex-col">

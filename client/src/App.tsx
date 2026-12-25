@@ -32,6 +32,7 @@ import { buildRunSummary } from './engine/runSummary';
 import { readMeta, recordRun, MetaProgress } from './engine/metaProgress';
 import { RunSummaryScreen } from './components/RunSummaryScreen';
 import { trackRunStarted, trackRunCompleted, trackLessonCompleted, trackPlayerNamed } from './engine/telemetry';
+import { beiMausbewegung } from './hooks/mausauswahl';
 
 // Lazy load modals - only needed when user opens them
 const SaveLoadModal = lazy(() => import('./components/SaveLoadModal').then(m => ({ default: m.SaveLoadModal })));
@@ -585,7 +586,7 @@ function AppContent() {
           {resumeSave && (
             <button
               onClick={handleResume}
-              onMouseEnter={() => setMenuIndex(menuItems.indexOf('continue'))}
+              onMouseMove={beiMausbewegung(() => setMenuIndex(menuItems.indexOf('continue')))}
               className={`w-full p-4 border transition-colors text-lg mb-2 ${
                 menuIndex === menuItems.indexOf('continue')
                   ? 'border-terminal-green bg-terminal-bg-highlight'
@@ -604,7 +605,7 @@ function AppContent() {
           )}
           <button
             onClick={() => setNewGamePicker('experience')}
-            onMouseEnter={() => setMenuIndex(menuItems.indexOf('new'))}
+            onMouseMove={beiMausbewegung(() => setMenuIndex(menuItems.indexOf('new')))}
             className={`w-full p-4 border transition-colors text-lg mb-2 ${
               menuIndex === menuItems.indexOf('new')
                 ? 'border-terminal-green bg-terminal-bg-highlight'
@@ -615,7 +616,7 @@ function AppContent() {
           </button>
           <button
             onClick={() => handleModeSelect('learning')}
-            onMouseEnter={() => setMenuIndex(menuItems.indexOf('learning'))}
+            onMouseMove={beiMausbewegung(() => setMenuIndex(menuItems.indexOf('learning')))}
             className={`w-full p-3 border transition-colors mb-2 ${
               menuIndex === menuItems.indexOf('learning')
                 ? 'border-terminal-green bg-terminal-bg-highlight'
@@ -629,7 +630,7 @@ function AppContent() {
           </button>
           <button
             onClick={() => setSaveLoadModal({ show: true, mode: 'load' })}
-            onMouseEnter={() => setMenuIndex(menuItems.indexOf('saves'))}
+            onMouseMove={beiMausbewegung(() => setMenuIndex(menuItems.indexOf('saves')))}
             className={`w-full p-3 border transition-colors ${
               menuIndex === menuItems.indexOf('saves')
                 ? 'border-terminal-info bg-terminal-bg-highlight text-terminal-green'

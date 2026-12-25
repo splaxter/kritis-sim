@@ -266,8 +266,21 @@ sie nicht nochmal Zeit kosten:
   bei 211 px); beim Entscheiden bleiben sie auf dem Desktop offen, Stress,
   Budget, Compliance und Warnungen immer. Der Auftragstext im Terminal hatte
   2,4:1 Kontrast (`green-muted` auf `bg-secondary`), jetzt über 4,5:1.
-  Gemessen in `e2e/level-hat-vorrang.spec.ts`. Offen: `green-muted` steht noch
-  an rund 90 anderen Stellen, auch an lesbar gemeintem Text.
+  Gemessen in `e2e/level-hat-vorrang.spec.ts`. Der Rest der Klasse
+  steht im nächsten Punkt.
+
+- **Leiser Text war unlesbarer Text.** `green-muted` (#006600) stand an rund 90
+  Stellen, der Story-Modus hatte dasselbe Dunkel als `green/40` und `green/50`.
+  Der Farbwert ist zentral auf #009900 gehoben, die Transparenzen auf `/70`.
+  `e2e/lesbarkeit.spec.ts` misst zwölf Bildschirme: vorher elf mit Text unter
+  4,5:1, jetzt keiner. Auf hervorgehobenem Grund (`bg-highlight`) reicht
+  `green-muted` nicht, dort gehört `green-dim` hin.
+
+- **Ein ruhender Mauszeiger wählte aus.** Erschien ein Bildschirm unter dem
+  Zeiger, feuerte `mouseenter`, und Enter traf die Option unter der Maus: im
+  Hauptmenü nachgestellt (Lernbereich statt Neues Spiel). Karten, Menü und die
+  drei Auswahlfenster nutzen jetzt `hooks/mausauswahl.ts`, das eine echte
+  Bewegung verlangt. Gespielt in `e2e/ruhende-maus.spec.ts`.
 
 ## Offen — hier weitersuchen
 

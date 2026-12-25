@@ -3,6 +3,7 @@ import { getUrgencyColor, getUrgencyLabel } from '../../engine/scenarioEngine';
 import { getContactById, getRandomCatchphrase } from '../../content/packs';
 import { NarrativeText } from '../NarrativeText';
 import { useState, useEffect, useRef } from 'react';
+import { beiMausbewegung } from '../../hooks/mausauswahl';
 import {
   Portrait,
   UrgencyBadge,
@@ -147,11 +148,11 @@ export function ScenarioCard({ scenario, onChoice, inputBlocked = false }: Scena
             ref={(el) => { buttonRefs.current[index] = el; }}
             onClick={() => onChoice(choice)}
             onFocus={() => setSelectedIndex(index)}
-            onMouseMove={() => setSelectedIndex(index)}
+            onMouseMove={beiMausbewegung(() => setSelectedIndex(index))}
             className={`w-full text-left p-3 border transition-colors ${
               index === selectedIndex
                 ? 'bg-terminal-bg-highlight border-terminal-green'
-                : 'border-terminal-border hover:bg-terminal-bg-highlight hover:border-terminal-green'
+                : 'border-terminal-border'
             }`}
           >
             <span className="text-terminal-green-dim">[{choice.id}]</span>{' '}

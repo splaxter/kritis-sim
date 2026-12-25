@@ -258,7 +258,7 @@ export function GameScreen({
                 <span className="text-terminal-green/70">
                   Woche {state.currentWeek} / Tag {state.currentDay}
                 </span>
-                <div className="flex gap-4 text-terminal-green/50">
+                <div className="flex gap-4 text-terminal-green/70">
                   <span>Stress: {state.stress}%</span>
                   <span>Compliance: {state.compliance}%</span>
                 </div>

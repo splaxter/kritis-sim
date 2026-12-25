@@ -7,6 +7,7 @@ import { useStoryBackground } from '../../contexts/StoryBackgroundContext';
 import { useTypewriter } from '../../hooks/useTypewriter';
 import { soundEngine } from '../../audio/soundEngine';
 import { formatNarrativeText } from '../../engine/formatNarrativeText';
+import { beiMausbewegung } from '../../hooks/mausauswahl';
 
 interface EventCardProps {
   event: GameEvent;
@@ -180,15 +181,15 @@ export function EventCard({ event, state, onChoice, characters = {}, inputBlocke
             key={choice.id}
             ref={(el) => { buttonRefs.current[index] = el; }}
             onClick={() => choose(choice)}
-            onMouseEnter={() => setSelectedIndex(index)}
+            onMouseMove={beiMausbewegung(() => setSelectedIndex(index))}
             className={`w-full text-left px-4 py-3 rounded border-l-4 transition-all duration-150 flex justify-between items-start gap-3 ${
               isSelected
                 ? 'bg-terminal-green/20 border-l-terminal-green text-white'
-                : 'bg-black/40 border-l-transparent hover:bg-terminal-green/10 hover:border-l-terminal-green/50 text-gray-300'
+                : 'bg-black/40 border-l-transparent text-gray-300'
             }`}
           >
             <span className="flex-1">
-              <span className={`inline-block w-6 ${isSelected ? 'text-terminal-green' : 'text-terminal-green/50'}`}>
+              <span className={`inline-block w-6 ${isSelected ? 'text-terminal-green' : 'text-terminal-green/70'}`}>
                 {index + 1}.
               </span>
               {choice.terminalCommand && <span className="text-terminal-info mr-1">&gt;</span>}
@@ -207,11 +208,11 @@ export function EventCard({ event, state, onChoice, characters = {}, inputBlocke
           key={choice.id}
           ref={(el) => { buttonRefs.current[index] = el; }}
           onClick={() => choose(choice)}
-          onMouseEnter={() => setSelectedIndex(index)}
+          onMouseMove={beiMausbewegung(() => setSelectedIndex(index))}
           className={`w-full text-left p-2 border transition-colors flex justify-between items-center ${
             isSelected
               ? 'bg-terminal-bg-highlight border-terminal-green text-terminal-green'
-              : 'border-terminal-border hover:bg-terminal-bg-highlight hover:border-terminal-green'
+              : 'border-terminal-border'
           }`}
         >
           <span>
@@ -266,7 +267,7 @@ export function EventCard({ event, state, onChoice, characters = {}, inputBlocke
         <div className="max-w-3xl mx-auto w-full">
           {/* Chapter/Event indicator */}
           {state.storyState?.currentChapter && (
-            <div className="text-terminal-green/50 text-xs uppercase tracking-widest mb-2 ml-1">
+            <div className="text-terminal-green/70 text-xs uppercase tracking-widest mb-2 ml-1">
               {/* Extract chapter number from ID like ch01_first_day */}
               Kapitel {parseInt(state.storyState.currentChapter.match(/ch(\d+)/)?.[1] || '1')}
             </div>
@@ -300,7 +301,7 @@ export function EventCard({ event, state, onChoice, characters = {}, inputBlocke
             </div>
 
             {/* Footer hints */}
-            <div className="px-5 py-2 border-t border-terminal-green/10 bg-black/30 text-xs text-terminal-green/40 flex justify-between">
+            <div className="px-5 py-2 border-t border-terminal-green/10 bg-black/30 text-xs text-terminal-green/70 flex justify-between">
               <span>{cardKind === 'decision' ? `[1-${visibleChoices.length}] Direkt   [Enter] Auswahl` : '[Enter] Weiter'}</span>
               <span>[S] Speichern</span>
             </div>

@@ -311,14 +311,14 @@ export function SaveLoadModal({
                       }`}
                     >
                       {/* Slot number */}
-                      <span className="text-terminal-green-muted w-16">
+                      <span className="text-terminal-green-dim w-16">
                         Slot {slot}
                       </span>
 
                       {/* Slot content */}
                       <div className="flex-1">
                         {isEmpty ? (
-                          <span className="text-terminal-green-muted italic">
+                          <span className="text-terminal-green-dim italic">
                             — Leer —
                           </span>
                         ) : (

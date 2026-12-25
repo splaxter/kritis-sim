@@ -117,13 +117,13 @@ export function IntroScreen({ onEnter }: IntroScreenProps) {
       />
 
       {/* Legal footer */}
-      <div className="legal-footer absolute bottom-4 left-0 right-0 flex justify-center gap-4 text-xs text-white/40">
+      <div className="legal-footer absolute bottom-4 left-0 right-0 flex justify-center gap-4 text-xs text-white/60">
         <button
           onClick={(e) => {
             e.stopPropagation();
             setLegalPage('impressum');
           }}
-          className="hover:text-white/70 underline"
+          className="hover:text-white underline"
         >
           Impressum
         </button>
@@ -133,7 +133,7 @@ export function IntroScreen({ onEnter }: IntroScreenProps) {
             e.stopPropagation();
             setLegalPage('datenschutz');
           }}
-          className="hover:text-white/70 underline"
+          className="hover:text-white underline"
         >
           Datenschutz
         </button>
