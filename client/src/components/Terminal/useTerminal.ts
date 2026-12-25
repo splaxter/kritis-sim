@@ -23,10 +23,12 @@ interface UseTerminalOptions {
   ) => void;
   onPartialSolution: (feedback: string) => void;
   onFlagsSet: (flags: string[]) => void;
+  /** Jemand hat getippt: Ab jetzt ginge beim Abbrechen etwas verloren. */
+  onEingabe?: () => void;
   gameMode?: GameModeId;
 }
 
-export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, gameMode = 'intermediate' }: UseTerminalOptions) {
+export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, onEingabe, gameMode = 'intermediate' }: UseTerminalOptions) {
   const isBeginnerMode = gameMode === 'beginner' || gameMode === 'learning';
   const terminalRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<Terminal | null>(null);
@@ -45,11 +47,13 @@ export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, 
   const onSolvedRef = useRef(onSolved);
   const onPartialSolutionRef = useRef(onPartialSolution);
   const onFlagsSetRef = useRef(onFlagsSet);
+  const onEingabeRef = useRef(onEingabe);
   useEffect(() => {
     onSolvedRef.current = onSolved;
     onPartialSolutionRef.current = onPartialSolution;
     onFlagsSetRef.current = onFlagsSet;
-  }, [onSolved, onPartialSolution, onFlagsSet]);
+    onEingabeRef.current = onEingabe;
+  }, [onSolved, onPartialSolution, onFlagsSet, onEingabe]);
 
   // Create shell engine from context (memoized — the session receives this exact
   // instance and never constructs its own).
@@ -169,6 +173,7 @@ export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, 
 
     // Every keystroke is forwarded verbatim — the adapter never inspects `data`.
     term.onData((data) => {
+      onEingabeRef.current?.();
       resetIdleTimer();
       applyEffects(term, session.handleData(data), ctx);
       syncState();

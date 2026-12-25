@@ -67,7 +67,7 @@ test('Szenario: [A] oeffnet die Aufgabe, [H] gibt einen Hinweis, [ESC] bricht ab
   await expect(page.getByText('Der erste Prozess, der nicht mehr reagiert')).toBeVisible();
 });
 
-test('[ESC] verlaesst das Terminal, waehrend man darin tippt', async ({ page }) => {
+async function lektionImTerminal(page: Page) {
   await page.goto('/');
   await expect(page.getByText(/ENTER ZUM STARTEN/)).toBeVisible();
   await page.keyboard.press('Enter');
@@ -75,10 +75,47 @@ test('[ESC] verlaesst das Terminal, waehrend man darin tippt', async ({ page }) 
   await expect(page.getByText('Nächste empfohlene Lektion')).toBeVisible();
   await page.keyboard.press('Enter');
   await page.getByText(/Aufgabe starten/).click();
-  await expect(page.locator('.xterm')).toBeVisible();
   await expect(page.locator('.xterm-helper-textarea')).toBeFocused();
-  await page.keyboard.type('pw');
+}
+
+test('[ESC] verlaesst ein unberuehrtes Terminal sofort', async ({ page }) => {
+  await lektionImTerminal(page);
   await page.keyboard.press('Escape');
   await expect(page.locator('.xterm')).toHaveCount(0);
   await expect(page.getByText(/Aufgabe starten/)).toBeVisible();
+});
+
+test('[ESC] fragt nach, sobald im Terminal etwas eingegeben wurde', async ({ page }) => {
+  await lektionImTerminal(page);
+  await page.keyboard.type('pw');
+  await page.keyboard.press('Escape');
+  const dialog = page.getByRole('dialog', { name: /Aufgabe abbrechen/ });
+  await expect(dialog).toBeVisible();
+
+  // Escape und Enter bleiben beide in der Aufgabe, und getippt wird genau dort
+  // weiter, wo man war: aus „pw" und „d" wird der Befehl.
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.xterm-helper-textarea')).toBeFocused();
+  await page.keyboard.type('d');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.xterm-rows')).toContainText('$ pwd');
+
+  // Der Knopf im Kopf fragt genauso.
+  await page.getByRole('button', { name: '[ESC] Abbrechen' }).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.xterm')).toHaveCount(0);
+  await expect(page.getByText(/Aufgabe starten/)).toBeVisible();
+
+  // Der naechste Versuch beginnt wieder unberuehrt.
+  await page.getByText(/Aufgabe starten/).click();
+  await expect(page.locator('.xterm-helper-textarea')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.xterm')).toHaveCount(0);
 });

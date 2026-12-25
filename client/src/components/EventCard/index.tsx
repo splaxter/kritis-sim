@@ -267,7 +267,7 @@ export function EventCard({ event, state, onChoice, characters = {}, inputBlocke
         <div className="max-w-3xl mx-auto w-full">
           {/* Chapter/Event indicator */}
           {state.storyState?.currentChapter && (
-            <div className="text-terminal-green/70 text-xs uppercase tracking-widest mb-2 ml-1">
+            <div className="w-fit rounded bg-black/85 px-2 py-1 text-terminal-green/70 text-xs uppercase tracking-widest mb-2">
               {/* Extract chapter number from ID like ch01_first_day */}
               Kapitel {parseInt(state.storyState.currentChapter.match(/ch(\d+)/)?.[1] || '1')}
             </div>

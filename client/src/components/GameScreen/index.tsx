@@ -45,6 +45,7 @@ interface GameScreenProps {
   ) => void;
   onTerminalCancel: () => void;
   onTerminalFlagsSet: (flags: string[]) => void;
+  onTerminalEingabe?: () => void;
   onSave?: () => void;
   onLoad?: () => void;
   /** learning mode only: explicit next-step CTAs on the result screen */
@@ -75,6 +76,7 @@ export function GameScreen({
   onTerminalSolved,
   onTerminalCancel,
   onTerminalFlagsSet,
+  onTerminalEingabe,
   onSave,
   onLoad,
   learningResultCtas,
@@ -237,6 +239,7 @@ export function GameScreen({
                 onSolved={onTerminalSolved}
                 onCancel={onTerminalCancel}
                 onFlagsSet={onTerminalFlagsSet}
+                onEingabe={onTerminalEingabe}
                 gameMode={state.gameMode}
               />
             )}
@@ -253,7 +256,7 @@ export function GameScreen({
         {/* Floating stats bar at top */}
         <div className="fixed top-0 left-0 right-0 z-20 p-3">
           <div className="max-w-3xl mx-auto">
-            <div className="bg-black/70 backdrop-blur-sm rounded-lg px-4 py-2 border border-terminal-green/20">
+            <div className="bg-black/85 backdrop-blur-sm rounded-lg px-4 py-2 border border-terminal-green/20">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-terminal-green/70">
                   Woche {state.currentWeek} / Tag {state.currentDay}
@@ -362,7 +365,7 @@ export function GameScreen({
         {/* Dezenter Sound-Hinweis (nur Story-Layout). Neben der Karte, nicht
             darauf: mittig lag er ueber der letzten Antwort. Ohne freien Rand
             entfaellt er — dort fehlt meist auch die Taste. */}
-        <div className="fixed bottom-3 right-3 z-20 hidden text-xs text-terminal-green/60 pointer-events-none lg:block">
+        <div className="fixed bottom-3 right-3 z-20 hidden rounded bg-black/85 px-2 py-1 text-xs text-terminal-green/70 pointer-events-none lg:block">
           [M] Sound {soundOn ? 'an' : 'aus'}
         </div>
       </div>

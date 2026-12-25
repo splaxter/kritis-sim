@@ -269,6 +269,10 @@ function AppContent() {
   }, [game, resumeSave]);
 
   const [runLeaveOpen, setRunLeaveOpen] = useState(false);
+  // Rueckfrage vor dem Abbrechen einer Terminal-Aufgabe, aber nur, wenn darin
+  // schon getippt wurde: vorher geht nichts verloren.
+  const [abbruchOffen, setAbbruchOffen] = useState(false);
+  const terminalBenutztRef = useRef(false);
 
   // Keyboard shortcuts for save/load
   useKeyboardShortcuts({
@@ -499,7 +503,7 @@ function AppContent() {
   // resolver returns null there) that would otherwise stay `true` into gameplay
   // and disable ALL back-navigation for a player who never named/skipped.
   const anyModalOpen =
-    showIntro || saveLoadModal.show || !!newGamePicker || !!legalPage || runLeaveOpen;
+    showIntro || saveLoadModal.show || !!newGamePicker || !!legalPage || runLeaveOpen || abbruchOffen;
 
   // Memoized so its identity is stable across renders unless a navigation-
   // relevant input actually changes — otherwise the ESC listener effect below
@@ -515,10 +519,20 @@ function AppContent() {
     [anyModalOpen, game.phase, learningCliOnly, game.currentEvent, game.currentScenario]
   );
 
+  useEffect(() => {
+    if (game.phase !== 'terminal') terminalBenutztRef.current = false;
+  }, [game.phase]);
+
+  const levelAbbrechen = useCallback(() => {
+    if (terminalBenutztRef.current) setAbbruchOffen(true);
+    else game.closeTerminal(false);
+  }, [game.closeTerminal]);
+  const abbruchVerwerfen = useCallback(() => setAbbruchOffen(false), []);
+
   const executeBack = useCallback((action: BackAction) => {
     switch (action.kind) {
       case 'cancel-level':
-        game.closeTerminal(false);
+        levelAbbrechen();
         break;
       case 'learning-hub':
         game.clearCurrentContent();
@@ -537,7 +551,7 @@ function AppContent() {
     // Depend on the specific stable useGame methods rather than the whole `game`
     // object (a fresh literal each render) so executeBack — and the ESC effect
     // that lists it — stay stable.
-  }, [game.closeTerminal, game.clearCurrentContent, game.returnToMenu, playerId]);
+  }, [levelAbbrechen, game.clearCurrentContent, game.returnToMenu, playerId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1019,7 +1033,8 @@ function AppContent() {
         onTerminalSolved={(skillGain, setsFlags, solutionEffects, branch) =>
           game.closeTerminal(true, skillGain, setsFlags, solutionEffects, branch)
         }
-        onTerminalCancel={() => game.closeTerminal(false)}
+        onTerminalCancel={levelAbbrechen}
+        onTerminalEingabe={() => { terminalBenutztRef.current = true; }}
         onTerminalFlagsSet={game.setRunFlags}
         onSave={() => setSaveLoadModal({ show: true, mode: 'save' })}
         onLoad={() => setSaveLoadModal({ show: true, mode: 'load' })}
@@ -1033,6 +1048,17 @@ function AppContent() {
         <RunLeaveDialog
           onContinue={() => setRunLeaveOpen(false)}
           onLeave={() => executeBack({ kind: 'main-menu', label: 'Zum Hauptmenü' })}
+        />
+      )}
+
+      {abbruchOffen && (
+        <RunLeaveDialog
+          was="aufgabe"
+          onContinue={abbruchVerwerfen}
+          onLeave={() => {
+            setAbbruchOffen(false);
+            game.closeTerminal(false);
+          }}
         />
       )}
 

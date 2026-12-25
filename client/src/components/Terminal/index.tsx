@@ -14,6 +14,7 @@ interface TerminalProps {
   ) => void;
   onCancel: () => void;
   onFlagsSet: (flags: string[]) => void;
+  onEingabe?: () => void;
   gameMode?: GameModeId;
   /** Fallback task summary when the context has no taskText (extracted from the briefing) */
   task?: string;
@@ -32,7 +33,7 @@ interface TerminalProps {
  */
 const AUFGABE_MAX_HOEHE = 'min(70vh, 32rem)';
 
-export function Terminal({ context, onSolved, onCancel, onFlagsSet, gameMode = 'intermediate', task }: TerminalProps) {
+export function Terminal({ context, onSolved, onCancel, onFlagsSet, onEingabe, gameMode = 'intermediate', task }: TerminalProps) {
   const [partialFeedback, setPartialFeedback] = useState<string | null>(null);
   const [aufgabeGanz, setAufgabeGanz] = useState(false);
   const [aufgabeGekuerzt, setAufgabeGekuerzt] = useState(false);
@@ -42,6 +43,7 @@ export function Terminal({ context, onSolved, onCancel, onFlagsSet, gameMode = '
     onSolved,
     onPartialSolution: setPartialFeedback,
     onFlagsSet,
+    onEingabe,
     gameMode,
   });
 

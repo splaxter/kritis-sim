@@ -5,14 +5,14 @@ import { test, expect, type Page } from '@playwright/test';
  *
  * `green-muted` war #006600 (2,4:1 auf Dunkelgrau) und stand an rund 90
  * Stellen; der Story-Modus hatte dasselbe Dunkel als halbtransparentes Gruen.
- * Gemessen wird der berechnete Stil samt Transparenz. Bilder im Hintergrund
- * zaehlen als Schwarz, die Messung ist dort also eine Untergrenze fuer das
- * Problem, kein Freispruch.
+ * Gemessen wird der berechnete Stil samt Transparenz. Im Story-Modus liegt ein
+ * Bild dahinter; dort wird mit WEISS gerechnet, dem hellsten Bild, das kommen
+ * kann. „Kapitel 1" stand frei auf dem Bild und fiel bei Schwarz nicht auf.
  */
-async function schwacheTexte(page: Page) {
+async function schwacheTexte(page: Page, ueberBild: boolean) {
   // Uebergaenge abwarten, sonst wird eine halbe Einblendung gemessen.
   await page.waitForTimeout(400);
-  return page.evaluate(() => {
+  return page.evaluate((ueberBild) => {
     type F = [number, number, number, number];
     const farbe = (s: string): F => {
       const n = (s.match(/[\d.]+/g) ?? []).map(Number);
@@ -36,21 +36,25 @@ async function schwacheTexte(page: Page) {
       if (n.closest('[aria-hidden="true"], :disabled, .xterm, script, style')) continue;
       if (!n.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const kette: F[] = [];
-      for (let p: HTMLElement | null = n; p; p = p.parentElement) kette.push(farbe(getComputedStyle(p).backgroundColor));
-      const grund = kette.reduceRight<F>((u, o) => ueber(o, u), [0, 0, 0, 1]);
+      for (let p: HTMLElement | null = n; p; p = p.parentElement) {
+        // body und Seitenrahmen liegen HINTER dem Bild.
+        if (ueberBild && (p === document.body || p === document.documentElement)) break;
+        kette.push(farbe(getComputedStyle(p).backgroundColor));
+      }
+      const grund = kette.reduceRight<F>((u, o) => ueber(o, u), ueberBild ? [255, 255, 255, 1] : [0, 0, 0, 1]);
       const a = lum(ueber(farbe(getComputedStyle(n).color), grund)), b = lum(grund);
       const k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       geprueft++;
       if (k < 4.5) treffer.push(`${k.toFixed(1)}:1 „${text.slice(0, 40)}"`);
     }
     return { geprueft, treffer };
-  });
+  }, ueberBild);
 }
 
 test('Alle Texte auf den Hauptbildschirmen sind lesbar', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const pruefe = async (name: string) => {
-    const { geprueft, treffer } = await schwacheTexte(page);
+  const pruefe = async (name: string, ueberBild = false) => {
+    const { geprueft, treffer } = await schwacheTexte(page, ueberBild);
     expect.soft(geprueft, `${name}: nichts gemessen`).toBeGreaterThan(2);
     expect.soft(treffer, name).toEqual([]);
   };
@@ -70,10 +74,10 @@ test('Alle Texte auf den Hauptbildschirmen sind lesbar', async ({ page }) => {
   await pruefe('Kampagnen');
   await klick(/Die Probezeit/);
   await expect(page.getByTestId('story-text')).toContainText('gleich fertig');
-  await pruefe('Story-Karte');
+  await pruefe('Story-Karte', true);
   await page.keyboard.press('1');
   await expect(page.getByText(/AUSWIRKUNGEN/i).first()).toBeVisible();
-  await pruefe('Story-Ergebnis');
+  await pruefe('Story-Ergebnis', true);
 
   await page.evaluate(() => localStorage.clear());
   await page.goto('/');

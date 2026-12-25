@@ -282,6 +282,16 @@ sie nicht nochmal Zeit kosten:
   drei Auswahlfenster nutzen jetzt `hooks/mausauswahl.ts`, das eine echte
   Bewegung verlangt. Gespielt in `e2e/ruhende-maus.spec.ts`.
 
+- **Text frei auf dem Bild.** „Kapitel 1", der Sound-Hinweis und die
+  Statusleiste im Story-Modus hingen vom Hintergrundbild ab (1,3:1 bis 3,8:1
+  auf hellem Bild). Sie haben jetzt dunklen Grund, und `e2e/lesbarkeit.spec.ts`
+  rechnet dort mit Weiß statt Schwarz.
+
+- **[ESC] warf eine angefangene Terminal-Aufgabe ohne Rückfrage weg.** Sobald
+  getippt wurde, fragt ein Dialog nach; Enter und Escape bleiben in der Aufgabe,
+  die angefangene Zeile bleibt stehen. Ein unberührtes Terminal schließt sofort.
+  Windows-Level brechen weiterhin ohne Rückfrage ab.
+
 ## Offen — hier weitersuchen
 
 - **Nutzertest mit Terminal-Einsteigern.** Steht seit PR #20 offen und wird von

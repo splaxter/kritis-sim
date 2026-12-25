@@ -68,6 +68,11 @@ const FAELLE: Fall[] = [
     bauen: (schliessen) => <RunLeaveDialog onContinue={schliessen} onLeave={() => {}} />,
   },
   {
+    name: 'RunLeaveDialog (Aufgabe)',
+    nennt: /Aufgabe abbrechen/i,
+    bauen: (schliessen) => <RunLeaveDialog was="aufgabe" onContinue={schliessen} onLeave={() => {}} />,
+  },
+  {
     name: 'SaveLoadModal',
     nennt: /laden|speichern/i,
     bauen: (schliessen) => (
