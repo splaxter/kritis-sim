@@ -420,27 +420,22 @@ export function useGame(): UseGameReturn {
     setPhase('playing');
   }, [pendingTerminalChoice, pendingScenarioTerminalChoice, currentEvent, currentScenario]);
 
+  // Ausserhalb des State-Updaters gerechnet: Der Updater setzte „gameover", und
+  // das folgende `setPhase('playing')` nahm es wieder zurueck. Wer die Grenze
+  // riss, spielte dann einfach den naechsten Tag weiter.
   const continueGame = useCallback(() => {
-    setState((prev) => {
-      const newState = advanceDay(prev);
-      const gameOver = checkGameOver(newState);
-      if (gameOver.isOver) {
-        setGameOverReason(gameOver.reason || null);
-        setPhase('gameover');
-      }
-      return newState;
-    });
-
-    if (phase !== 'gameover') {
-      setCurrentEvent(null);
-      setCurrentScenario(null);
-      setLastChoice(null);
-      setLastScenarioChoice(null);
-      setPendingTerminalChoice(null);
-      setPendingScenarioTerminalChoice(null);
-      setPhase('playing');
-    }
-  }, [phase]);
+    const next = advanceDay(state);
+    const gameOver = checkGameOver(next);
+    setState(next);
+    setCurrentEvent(null);
+    setCurrentScenario(null);
+    setLastChoice(null);
+    setLastScenarioChoice(null);
+    setPendingTerminalChoice(null);
+    setPendingScenarioTerminalChoice(null);
+    if (gameOver.isOver) setGameOverReason(gameOver.reason || null);
+    setPhase(gameOver.isOver ? 'gameover' : 'playing');
+  }, [state]);
 
   // Skip to next day without showing result screen (used when no content available)
   const skipToNextDay = useCallback(() => {
