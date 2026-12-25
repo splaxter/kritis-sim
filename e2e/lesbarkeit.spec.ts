@@ -182,6 +182,7 @@ for (const id of ['probation', 'audit-trail', 'kataster'] as const) {
 // Die Taste waehlt eine Antwort, die kein Level oeffnet.
 for (const [name, stand, niederlage, taste] of [
   ['Niederlage', { compliance: 0 }, true, '1'],
+  ['Burnout', { stress: 100 }, true, '1'],
   ['letzter Tag', { currentWeek: 12, currentDay: 5 }, false, '3'],
 ] as const) {
   test(`Laufende kommt und ist lesbar: ${name}`, async ({ page }) => {
@@ -194,5 +195,23 @@ for (const [name, stand, niederlage, taste] of [
     await expect(page.getByText('— BILANZ —')).toBeVisible();
     await expect(page.getByText(/Im Lernmodus kannst du/)).toHaveCount(niederlage ? 1 : 0);
     await pruefeAuf(page, name);
+  });
+}
+
+/** Im Story-Modus fehlte die Warnung ganz. Sie darf die Karte nicht verdecken. */
+for (const width of [320, 1280]) {
+  test(`Story warnt vor der Niederlage, ohne den Text zu verdecken (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await ladeStand(page, { ...createInitialState('LESBAR', 'story', 'probation'), stress: 92, compliance: 20 });
+    await expect(page.getByTestId('story-text')).toContainText('gleich fertig');
+    const warnung = page.getByRole('status', { name: 'Warnung' });
+    await expect(warnung).toContainText('BURNOUT-GEFAHR');
+    await expect(warnung).toContainText('Compliance sinkt');
+    await pruefeAuf(page, 'Story mit Warnung', true);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const kopf = (await page.getByTestId('story-kopf').boundingBox())!;
+    const text = (await page.getByTestId('story-text').boundingBox())!;
+    expect(text.y, 'Kopfzeile verdeckt den Kartentext').toBeGreaterThanOrEqual(kopf.y + kopf.height);
+    expect(kopf.x + kopf.width).toBeLessThanOrEqual(width);
   });
 }

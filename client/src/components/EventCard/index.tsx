@@ -261,7 +261,7 @@ export function EventCard({ event, state, onChoice, characters = {}, inputBlocke
       <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-16">
         {/* Drueckt kurze Karten nach unten und gibt nach, wenn der Text Platz
             braucht. Das Minimum haelt die feste Statusleiste oben frei. */}
-        <div className="flex-1 min-h-[5rem]" />
+        <div className="flex-1 min-h-[var(--story-kopf,5rem)]" />
 
         {/* Event content card */}
         <div className="max-w-3xl mx-auto w-full">

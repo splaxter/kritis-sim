@@ -3,8 +3,7 @@ import { GameState, EventChoice, GameEvent, Scenario, ScenarioChoice, GameModeId
 import {
   createInitialState,
   applyEffects,
-  advanceDay,
-  checkGameOver,
+  finishDay,
 } from '../engine/gameState';
 import { effektDifferenz } from '../engine/effektDifferenz';
 import { calculateScenarioEffects } from '../engine/scenarioEngine';
@@ -424,8 +423,7 @@ export function useGame(): UseGameReturn {
   // das folgende `setPhase('playing')` nahm es wieder zurueck. Wer die Grenze
   // riss, spielte dann einfach den naechsten Tag weiter.
   const continueGame = useCallback(() => {
-    const next = advanceDay(state);
-    const gameOver = checkGameOver(next);
+    const { state: next, gameOver } = finishDay(state);
     setState(next);
     setCurrentEvent(null);
     setCurrentScenario(null);
@@ -440,8 +438,7 @@ export function useGame(): UseGameReturn {
   // Skip to next day without showing result screen (used when no content available)
   const skipToNextDay = useCallback(() => {
     setState((prev) => {
-      const newState = advanceDay(prev);
-      const gameOver = checkGameOver(newState);
+      const { state: newState, gameOver } = finishDay(prev);
       if (gameOver.isOver) {
         setGameOverReason(gameOver.reason || null);
         setPhase('gameover');

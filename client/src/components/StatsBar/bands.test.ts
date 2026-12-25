@@ -57,18 +57,40 @@ describe('stat bands', () => {
     expect(budgetClass(15000)).toBe('');
   });
 
-  it('defeat warnings fire only inside the danger band, most-severe first', () => {
+  /**
+   * Zwei Stufen. Mit nur der roten (Abstand 10) kam in 1000 simulierten Laeufen
+   * ueber die Haelfte aller Burnouts ohne jede Warnung: eine Entscheidung
+   * kostet bis zu 50 Stress. Die Vorstufe senkt das auf hoechstens 3 %.
+   */
+  it('warnt zweistufig und nennt die Grenze des Modus', () => {
     const base = createInitialState('SEED', 'kritis');
+    const stufe = (s: Partial<typeof base>) => getDefeatWarnings({ ...base, ...s }).map((w) => w.stufe);
+    expect(stufe({})).toEqual([]);
+    expect(stufe({ stress: 69 })).toEqual([]);
+    expect(stufe({ stress: 70 })).toEqual(['frueh']);
+    expect(stufe({ stress: 90 })).toEqual(['kritisch']);
+    expect(stufe({ compliance: 26 })).toEqual([]);
+    expect(stufe({ compliance: 25 })).toEqual(['frueh']);
+    expect(stufe({ compliance: 10 })).toEqual(['kritisch']);
+    const chef = (n: number) => stufe({ relationships: { ...base.relationships, chef: n } });
+    expect(chef(-59)).toEqual([]);
+    expect(chef(-60)).toEqual(['frueh']);
+    expect(chef(-80)).toEqual(['kritisch']);
 
-    expect(getDefeatWarnings(base)).toEqual([]); // healthy start
+    const hart = { ...createInitialState('SEED', 'hard'), stress: 60, compliance: 35 };
+    const texte = getDefeatWarnings(hart).map((w) => w.text).join('\n');
+    expect(texte).toContain('Bei 90');
+    expect(texte).toContain('Bei 10 %');
+  });
 
-    const burning = { ...base, stress: 95 };
-    expect(getDefeatWarnings(burning)[0]).toMatch(/BURNOUT/);
+  it('das Kritische steht oben', () => {
+    const s = { ...createInitialState('SEED', 'kritis'), stress: 75, compliance: 5 };
+    expect(getDefeatWarnings(s).map((w) => w.stufe)).toEqual(['kritisch', 'frueh']);
+  });
 
-    const firing = { ...base, relationships: { ...base.relationships, chef: -85 } };
-    expect(getDefeatWarnings(firing).some((w) => /Chef/.test(w))).toBe(true);
-
-    const safeChef = { ...base, relationships: { ...base.relationships, chef: -50 } };
-    expect(getDefeatWarnings(safeChef).some((w) => /Chef/.test(w))).toBe(false);
+  it('kein Modus beginnt mit einer Warnung', () => {
+    for (const m of ['beginner', 'intermediate', 'hard', 'kritis', 'story'] as const) {
+      expect(getDefeatWarnings(createInitialState('SEED', m)), m).toEqual([]);
+    }
   });
 });

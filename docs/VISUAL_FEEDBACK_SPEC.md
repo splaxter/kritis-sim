@@ -119,26 +119,25 @@ well before the banner fires. Keep the existing per-NPC name `color` accent.
 
 ---
 
-## 5. Pre-defeat warning banner (NEW)
+## 5. Pre-defeat warnings (two stages)
 
-A thin pulsing line directly above the stats grid whenever **any** metric enters
-its `danger` band (per §1). Drives the "the end never feels random" fix.
+`getDefeatWarnings` (`StatsBar/bands.ts`) feeds `StatsBar/DefeatWarnings.tsx`, shown
+at the top of `StatsBar` and in the story mode's floating header. Critical lines
+come first; only they are red and pulse.
 
-- **Placement:** between the header and the skills/relationships grid in `StatsBar`.
-- **Style:** `text-terminal-danger`, `animate-pulse` (or the keyframe in §6),
-  full-width, bordered `border-terminal-danger`, small.
-- **Content (German), show all that apply, most-severe first):**
+| Metric | early (amber) | critical (red) |
+|---|---|---|
+| Stress | `>= go - 30` | `>= go - 10` |
+| Chef | `<= go + 40` | `<= go + 20` |
+| Compliance | `<= go + 25` | `<= go + 10` |
 
-| Trigger (mode-relative) | Text |
-|---|---|
-| `stress >= go - 10` | `⚠ BURNOUT-GEFAHR — Stress kritisch ({stress}/{go}). Eine harte Woche und du bist raus.` |
-| `chef <= chefGO + 20` | `⚠ Dein Chef steht kurz davor, die Probezeit zu beenden.` |
-| `compliance <= complGO + 10` | `⚠ Compliance im roten Bereich — ein BSI-Audit würde jetzt ein Bußgeld auslösen.` |
+Every line except the chef's names the mode's limit. The early stage exists
+because one choice can cost up to 50 stress: with the red stage alone, more than
+half of all simulated burnouts came without any warning; with it at most 3 %.
 
-If none apply, render nothing (no layout shift — reserve the row or use conditional mount, your call).
-
-**Acceptance:** entering a danger band shows the matching line and pulses;
-leaving it removes the line; thresholds read from `config.thresholds`, not literals.
+A day ends through `finishDay` (`engine/gameState.ts`): limits are checked
+**before** the night's recovery, then once more on the new day for the end of the
+last week. Checked only afterwards, burnout was unreachable at a limit of 100.
 
 ---
 

@@ -3,6 +3,7 @@ import { GameState, getGameModeConfig } from '@kritis/shared';
 import { getRunLabel, getChapterProgress } from '../../content/campaigns';
 import { SkillBar } from './SkillBar';
 import { RelationshipBar } from './RelationshipBar';
+import { DefeatWarnings } from './DefeatWarnings';
 import {
   BAND_CLASS,
   stressBand,
@@ -114,14 +115,7 @@ export function StatsBar({ state, lessonLabel, lessonProgressPercent, imLevel = 
 
   return (
     <div className="border border-terminal-border p-3 sm:p-4">
-      {/* Pre-defeat warning banner — pulses while any metric is in its danger band */}
-      {warnings.length > 0 && (
-        <div className="mb-3 border border-terminal-danger px-3 py-1.5 text-sm text-terminal-danger animate-pulse motion-reduce:animate-none">
-          {warnings.map((w, i) => (
-            <div key={i}>{w}</div>
-          ))}
-        </div>
-      )}
+      <DefeatWarnings warnings={warnings} className="mb-3" />
 
       {/* Header — wraps: title + run badge + week don't share one line on a
           320px phone, and without wrapping the week readout is pushed

@@ -1,7 +1,9 @@
 // client/src/components/GameScreen/index.tsx
-import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
+import { useCallback, useEffect, useRef, useState, lazy, Suspense, type CSSProperties } from 'react';
 import { GameState, GameEvent, EventChoice, Scenario, ScenarioChoice, Skills, EventEffects, SolvedBranch } from '@kritis/shared';
 import { StatsBar } from '../StatsBar';
+import { DefeatWarnings } from '../StatsBar/DefeatWarnings';
+import { getDefeatWarnings } from '../StatsBar/bands';
 import { EventCard } from '../EventCard';
 import { ChapterCard } from '../ChapterCard';
 import { ResultScreen, LearningResultCtas } from '../ResultScreen';
@@ -253,12 +255,16 @@ export function GameScreen({
 
   // Story mode layout - minimal chrome, content over background
   if (isStoryMode) {
+    const warnungen = getDefeatWarnings(state);
+    // Mit Warnung ist die feste Kopfzeile hoeher; die Karten halten so viel
+    // Abstand nach oben, dass sie nicht darunter verschwinden.
+    const kopfAbstand = warnungen.length > 0 ? { '--story-kopf': `${6 + 3 * warnungen.length}rem` } : {};
     return (
-      <div className="min-h-screen flex flex-col relative">
+      <div className="min-h-screen flex flex-col relative" style={kopfAbstand as CSSProperties}>
         {/* Floating stats bar at top */}
-        <div className="fixed top-0 left-0 right-0 z-20 p-3">
+        <div data-testid="story-kopf" className="fixed top-0 left-0 right-0 z-20 p-3">
           <div className="max-w-3xl mx-auto">
-            <div className="bg-black/85 backdrop-blur-sm rounded-lg px-4 py-2 border border-terminal-green/20">
+            <div className="bg-black/90 backdrop-blur-sm rounded-lg px-4 py-2 border border-terminal-green/20">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-terminal-green/70">
                   Woche {state.currentWeek} / Tag {state.currentDay}
@@ -268,6 +274,7 @@ export function GameScreen({
                   <span>Compliance: {state.compliance}%</span>
                 </div>
               </div>
+              <DefeatWarnings warnings={warnungen} className="mt-2" />
             </div>
           </div>
         </div>
@@ -291,7 +298,7 @@ export function GameScreen({
 
           {!cinematic && phase === 'playing' && contentType === 'scenario' && currentScenario && (
             <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-16">
-              <div className="flex-1 min-h-[5rem]" />
+              <div className="flex-1 min-h-[var(--story-kopf,5rem)]" />
               <div className="max-w-3xl mx-auto w-full">
                 <div className="bg-black/85 backdrop-blur-md border border-terminal-green/40 rounded-lg p-5">
                   <ScenarioCard
@@ -306,7 +313,7 @@ export function GameScreen({
 
           {phase === 'result' && contentType === 'event' && lastChoice && (
             <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-16">
-              <div className="flex-1 min-h-[5rem]" />
+              <div className="flex-1 min-h-[var(--story-kopf,5rem)]" />
               <div className="max-w-3xl mx-auto w-full">
                 <div className="bg-black/85 backdrop-blur-md border border-terminal-green/40 rounded-lg overflow-hidden">
                   <ResultScreen
@@ -327,7 +334,7 @@ export function GameScreen({
 
           {phase === 'result' && contentType === 'scenario' && lastScenarioChoice && (
             <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-16">
-              <div className="flex-1 min-h-[5rem]" />
+              <div className="flex-1 min-h-[var(--story-kopf,5rem)]" />
               <div className="max-w-3xl mx-auto w-full">
                 <div className="bg-black/85 backdrop-blur-md border border-terminal-green/40 rounded-lg p-5">
                   <ScenarioResultScreen

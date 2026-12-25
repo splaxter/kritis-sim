@@ -159,6 +159,19 @@ export function advanceDay(state: GameState): GameState {
   return { ...state, currentDay: newDay, stress: newStress };
 }
 
+/**
+ * Ein Tag geht zu Ende. Zuerst zaehlt der Stand von HEUTE: `advanceDay` baut
+ * Stress ab, und weil er bei 100 gedeckelt ist, war ein Burnout sonst in keinem
+ * Modus mit Grenze 100 erreichbar. Danach noch einmal, denn das Laufende nach
+ * der letzten Woche kennt erst der neue Tag.
+ */
+export function finishDay(state: GameState): { state: GameState; gameOver: ReturnType<typeof checkGameOver> } {
+  const today = checkGameOver(state);
+  if (today.isOver) return { state, gameOver: today };
+  const next = advanceDay(state);
+  return { state: next, gameOver: checkGameOver(next) };
+}
+
 export function checkGameOver(state: GameState): { isOver: boolean; reason?: string; isVictory?: boolean } {
   const config = getGameModeConfig(state.gameMode);
   const thresholds = config.thresholds;

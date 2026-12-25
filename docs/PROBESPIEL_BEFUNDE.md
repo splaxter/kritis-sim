@@ -324,11 +324,13 @@ sie nicht nochmal Zeit kosten:
   Compliance 0 % spielte man einfach weiter, ebenso nach dem letzten Tag. Nur der echte Browser zeigte das;
   bewacht in `e2e/lesbarkeit.spec.ts` („Laufende").
 
-## Offen — hier weitersuchen
+- **Burnout war nicht erreichbar, und Warnungen kamen zu spät.** Stress ist bei
+  100 gedeckelt, und die Nacht baute ihn vor der Prüfung ab. Geprüft wird jetzt
+  vorher (`finishDay`). In je 1000 simulierten Läufen trifft das gute Spieler in
+  höchstens 0,2 % der Fälle, nachlässige in 23 % (Standard) und 58 % (KRITIS).
+  Dazu warnt das Spiel zweistufig, auch im Story-Modus, wo die Warnung fehlte.
 
-- **Burnout ist nicht erreichbar.** Stress ist bei 100 gedeckelt, und vor der
-  Prüfung baut die Nacht mindestens 4 Punkte ab. Die Grenze liegt in allen
-  sichtbaren Modi bei 100 oder höher. Eine Balance-Entscheidung, kein Fix.
+## Offen — hier weitersuchen
 
 - **Nutzertest mit Terminal-Einsteigern.** Steht seit PR #20 offen und wird von
   keiner Sichtung ersetzt: Sie prüfen Erreichbarkeit, nicht Gefühl.

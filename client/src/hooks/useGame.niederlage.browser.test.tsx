@@ -13,8 +13,8 @@ import { createInitialState } from '../engine/gameState';
 describe('useGame — eine Grenze beendet den Lauf', () => {
   it.each([
     ['Compliance', { compliance: 0 }, 'bsi_bussgeld'],
-    // Ueber 100, weil die Nacht vor der Pruefung Stress abbaut.
-    ['Stress', { stress: 130 }, 'burnout'],
+    // Genau die Grenze: geprueft wird VOR der naechtlichen Erholung.
+    ['Stress', { stress: 100 }, 'burnout'],
     ['Chef', { relationships: { chef: -100, gf: 0, kaemmerer: 0, fachabteilung: 0, kollegen: 0 } }, 'fired'],
     ['letzte Woche', { currentWeek: 12, currentDay: 5 }, 'probezeit_complete'],
   ])('%s: „Weiter" führt zur Auswertung', (_name, stand, grund) => {
@@ -23,6 +23,14 @@ describe('useGame — eine Grenze beendet den Lauf', () => {
     act(() => result.current.continueGame());
     expect(result.current.phase).toBe('gameover');
     expect(result.current.gameOverReason).toBe(grund);
+  });
+
+  it('Stress 99 ist noch kein Burnout, die Nacht hilft', () => {
+    const { result } = renderHook(() => useGame());
+    act(() => result.current.loadState({ ...createInitialState('KNAPP', 'beginner'), stress: 99 }));
+    act(() => result.current.continueGame());
+    expect(result.current.phase).toBe('playing');
+    expect(result.current.state.stress).toBeLessThan(99);
   });
 
   it('sonst geht es normal weiter', () => {
