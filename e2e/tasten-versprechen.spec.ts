@@ -119,3 +119,71 @@ test('[ESC] fragt nach, sobald im Terminal etwas eingegeben wurde', async ({ pag
   await page.keyboard.press('Escape');
   await expect(page.locator('.xterm')).toHaveCount(0);
 });
+
+test('[ESC] fragt auch im Windows-Level nach, sobald etwas angefasst wurde', async ({ page }) => {
+  await neuesEinsteigerspiel(page);
+  await page.keyboard.press('1');
+  await page.keyboard.press('Enter');
+  const karte = page.getByText('Der erste Prozess, der nicht mehr reagiert');
+  await expect(karte).toBeVisible();
+  await page.keyboard.press('a');
+  const hinweise = (n: number) => page.getByText(`[H] Hinweis (${n} übrig)`);
+  await expect(hinweise(3)).toBeVisible();
+
+  // Nur gelesen (auch einen Hinweis): nichts verloren, keine Frage.
+  await page.keyboard.press('h');
+  await page.keyboard.press('Escape');
+  await expect(karte).toBeVisible();
+  await expect(hinweise(2)).toHaveCount(0);
+
+  await page.keyboard.press('a');
+  await expect(hinweise(3)).toBeVisible();
+  const zeile = page.getByRole('option').first();
+  await zeile.click();
+  await page.keyboard.press('Escape');
+  const dialog = page.getByRole('dialog', { name: /Aufgabe abbrechen/ });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('h'); // dahinter ist Ruhe
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(hinweise(3)).toBeVisible();
+  await expect(zeile).toHaveAttribute('aria-selected', 'true');
+
+  // Das Schliessen-Kreuz des Fensters fragt genauso.
+  await page.getByRole('button', { name: 'Schließen' }).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(karte).toBeVisible();
+});
+
+/**
+ * Escape schliesst zuerst das offene Menue. Fluent sagt das mit
+ * `preventDefault`, und darauf verlaesst sich der Escape-Handler in `App`.
+ */
+test('[ESC] in einem offenen Menü gehört dem Menü', async ({ page }) => {
+  await page.goto('/?level');
+  await page.getByLabel('Suche').fill('kataster');
+  await page.getByRole('button', { name: /^Öffnen: / }).first().waitFor();
+  const ids = await page.getByRole('button', { name: /^Öffnen: / }).evaluateAll((k) => k.map((x) => x.getAttribute('aria-label') ?? x.textContent!));
+  let menue = null;
+  for (const id of ids) {
+    await page.goto('/?level');
+    await page.getByLabel('Suche').fill('kataster');
+    await page.getByRole('button', { name: id, exact: true }).click();
+    await expect(page.getByText('[ESC] Abbrechen').first()).toBeVisible();
+    const zeile = page.getByRole('option').first();
+    if (await zeile.count()) await zeile.click();
+    const knopf = page.locator('button[aria-haspopup="menu"]').first();
+    if (await knopf.count()) { menue = knopf; break; }
+  }
+  expect(menue, 'kein Level mit Menü gefunden').not.toBeNull();
+  await page.evaluate(() => window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.title = `verbraucht:${e.defaultPrevented}`;
+  }));
+  await menue!.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  expect(await page.title()).toBe('verbraucht:true');
+});

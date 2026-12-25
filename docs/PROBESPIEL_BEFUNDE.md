@@ -290,7 +290,12 @@ sie nicht nochmal Zeit kosten:
 - **[ESC] warf eine angefangene Terminal-Aufgabe ohne Rückfrage weg.** Sobald
   getippt wurde, fragt ein Dialog nach; Enter und Escape bleiben in der Aufgabe,
   die angefangene Zeile bleibt stehen. Ein unberührtes Terminal schließt sofort.
-  Windows-Level brechen weiterhin ohne Rückfrage ab.
+  Windows-Level fragen genauso, sobald etwas angeklickt oder eingegeben wurde;
+  [ESC] in einem offenen Menü schließt dort nur das Menü.
+
+- **Dialoge ließen den Text dahinter durchscheinen.** Der gemeinsame Rahmen
+  (`AsciiFrame`) hatte keinen eigenen Grund. Er ist jetzt deckend, und
+  `e2e/lesbarkeit.spec.ts` meldet jeden Dialogtext ohne deckenden Grund.
 
 ## Offen — hier weitersuchen
 

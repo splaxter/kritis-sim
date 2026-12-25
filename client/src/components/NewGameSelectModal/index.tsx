@@ -167,7 +167,7 @@ export function NewGameSelectModal({
                       <p className="text-sm leading-relaxed text-terminal-green-dim">
                         {experience.description}
                       </p>
-                      <div className="mt-auto border-t border-terminal-border/70 pt-3 text-xs text-terminal-green-muted">
+                      <div className="mt-auto border-t border-terminal-border/70 pt-3 text-xs text-terminal-green-dim">
                         {experience.meta}
                       </div>
                     </div>

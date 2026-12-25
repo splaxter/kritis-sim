@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AsciiFrame } from '../TerminalUI';
 
-/** Was verlassen wird: der ganze Run oder nur die offene Terminal-Aufgabe. */
+/** Was verlassen wird: der ganze Run oder nur die offene Aufgabe. */
 const TEXTE = {
   run: {
     rahmen: 'RUN VERLASSEN',
@@ -14,7 +14,7 @@ const TEXTE = {
   aufgabe: {
     rahmen: 'AUFGABE ABBRECHEN',
     frage: 'Aufgabe abbrechen?',
-    folge: 'Deine Eingaben in diesem Terminal gehen verloren. Du kannst die Aufgabe danach von vorn beginnen.',
+    folge: 'Deine bisherigen Eingaben gehen verloren. Du kannst die Aufgabe danach von vorn beginnen.',
     bleiben: 'Weiterarbeiten',
     gehen: 'Aufgabe abbrechen',
   },

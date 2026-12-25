@@ -210,7 +210,7 @@ export function CampaignSelectModal({ playerId, onSelect, onClose }: CampaignSel
                           {campaign.menu.prerequisite}
                         </p>
                       )}
-                      <div className="mt-auto border-t border-terminal-border/70 pt-3 text-xs text-terminal-green-muted">
+                      <div className="mt-auto border-t border-terminal-border/70 pt-3 text-xs text-terminal-green-dim">
                         {campaign.menu.meta}
                       </div>
                     </div>

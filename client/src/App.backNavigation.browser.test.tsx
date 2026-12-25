@@ -77,6 +77,22 @@ describe('App — central back-navigation wiring', () => {
     expect(screen.getByText(/Aufgabe starten/i)).toBeInTheDocument();
   });
 
+  it('1b. ESC, das ein offenes Menue schon verbraucht hat, bricht das Level nicht ab', async () => {
+    const user = userEvent.setup();
+    await enterLearningHub(user);
+    await pickRecommendedLesson(user);
+    await user.click(screen.getByText(/Aufgabe starten/i));
+    const terminal = await screen.findByTestId('terminal-stub');
+
+    // So meldet Fluent ein geschlossenes Menue: preventDefault am Element.
+    terminal.addEventListener('keydown', (e) => e.preventDefault(), { once: true });
+    fireEvent.keyDown(terminal, { key: 'Escape' });
+    expect(screen.getByTestId('terminal-stub')).toBeInTheDocument();
+
+    fireEvent.keyDown(terminal, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByTestId('terminal-stub')).toBeNull());
+  });
+
   it('2. ESC on the learning hub reaches the main menu', async () => {
     const user = userEvent.setup();
     await enterLearningHub(user);

@@ -45,6 +45,14 @@ async function schwacheTexte(page: Page, ueberBild: boolean) {
       const a = lum(ueber(farbe(getComputedStyle(n).color), grund)), b = lum(grund);
       const k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       geprueft++;
+      // Ein Dialog ohne deckenden Grund laesst den Text dahinter durchscheinen.
+      if (wurzel !== document.body) {
+        let deckend = false;
+        for (let p: HTMLElement | null = n; p && p !== wurzel; p = p.parentElement) {
+          deckend ||= farbe(getComputedStyle(p).backgroundColor)[3] === 1;
+        }
+        if (!deckend) treffer.push(`durchscheinend „${text.slice(0, 40)}"`);
+      }
       if (k < 4.5) treffer.push(`${k.toFixed(1)}:1 „${text.slice(0, 40)}"`);
     }
     return { geprueft, treffer };

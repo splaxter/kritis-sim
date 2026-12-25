@@ -45,7 +45,7 @@ interface GameScreenProps {
   ) => void;
   onTerminalCancel: () => void;
   onTerminalFlagsSet: (flags: string[]) => void;
-  onTerminalEingabe?: () => void;
+  onLevelEingabe?: () => void;
   onSave?: () => void;
   onLoad?: () => void;
   /** learning mode only: explicit next-step CTAs on the result screen */
@@ -76,7 +76,7 @@ export function GameScreen({
   onTerminalSolved,
   onTerminalCancel,
   onTerminalFlagsSet,
-  onTerminalEingabe,
+  onLevelEingabe,
   onSave,
   onLoad,
   learningResultCtas,
@@ -227,6 +227,8 @@ export function GameScreen({
                 context={guiContext}
                 onSolved={onTerminalSolved}
                 onCancel={onTerminalCancel}
+                onEingabe={onLevelEingabe}
+                inputBlocked={inputBlocked}
                 gameMode={state.gameMode}
                 briefingOverride={
                   guiContext.briefingVariants?.find((v) => state.flags[v.flag])?.briefing
@@ -239,7 +241,7 @@ export function GameScreen({
                 onSolved={onTerminalSolved}
                 onCancel={onTerminalCancel}
                 onFlagsSet={onTerminalFlagsSet}
-                onEingabe={onTerminalEingabe}
+                onEingabe={onLevelEingabe}
                 gameMode={state.gameMode}
               />
             )}

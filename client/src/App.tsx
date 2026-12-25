@@ -269,10 +269,10 @@ function AppContent() {
   }, [game, resumeSave]);
 
   const [runLeaveOpen, setRunLeaveOpen] = useState(false);
-  // Rueckfrage vor dem Abbrechen einer Terminal-Aufgabe, aber nur, wenn darin
-  // schon getippt wurde: vorher geht nichts verloren.
+  // Rueckfrage vor dem Abbrechen eines Levels, aber nur, wenn darin schon
+  // etwas eingegeben oder angeklickt wurde: vorher geht nichts verloren.
   const [abbruchOffen, setAbbruchOffen] = useState(false);
-  const terminalBenutztRef = useRef(false);
+  const levelBenutztRef = useRef(false);
 
   // Keyboard shortcuts for save/load
   useKeyboardShortcuts({
@@ -520,13 +520,18 @@ function AppContent() {
   );
 
   useEffect(() => {
-    if (game.phase !== 'terminal') terminalBenutztRef.current = false;
+    if (game.phase === 'terminal') return;
+    levelBenutztRef.current = false;
+    // Ein geloestes Windows-Level geht nach 1,6 s von selbst weiter; eine bis
+    // dahin offene Rueckfrage haette dann nichts mehr abzubrechen.
+    setAbbruchOffen(false);
   }, [game.phase]);
 
   const levelAbbrechen = useCallback(() => {
-    if (terminalBenutztRef.current) setAbbruchOffen(true);
+    if (levelBenutztRef.current) setAbbruchOffen(true);
     else game.closeTerminal(false);
   }, [game.closeTerminal]);
+  const levelBenutzt = useCallback(() => { levelBenutztRef.current = true; }, []);
   const abbruchVerwerfen = useCallback(() => setAbbruchOffen(false), []);
 
   const executeBack = useCallback((action: BackAction) => {
@@ -556,6 +561,8 @@ function AppContent() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // Ein offenes Menue im Windows-Level schliesst zuerst sich selbst.
+      if (e.defaultPrevented) return;
       if (!backAction) return; // modal open or forward-only phase → do nothing
       e.preventDefault();
       executeBack(backAction);
@@ -1034,7 +1041,7 @@ function AppContent() {
           game.closeTerminal(true, skillGain, setsFlags, solutionEffects, branch)
         }
         onTerminalCancel={levelAbbrechen}
-        onTerminalEingabe={() => { terminalBenutztRef.current = true; }}
+        onLevelEingabe={levelBenutzt}
         onTerminalFlagsSet={game.setRunFlags}
         onSave={() => setSaveLoadModal({ show: true, mode: 'save' })}
         onLoad={() => setSaveLoadModal({ show: true, mode: 'load' })}

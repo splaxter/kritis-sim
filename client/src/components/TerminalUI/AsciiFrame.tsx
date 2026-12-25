@@ -57,7 +57,9 @@ export function AsciiFrame({
   const displayIcon = icon || styles.icon;
 
   return (
-    <div className={`font-mono ${className}`}>
+    // Deckender Grund: Der Rahmen traegt die Dialoge, und deren abgedunkelter
+    // Hintergrund liess den Text dahinter durch die Schrift schimmern.
+    <div className={`bg-terminal-bg font-mono ${className}`}>
       {/* Top border. The ═ runs are decorative fillers meant to be CLIPPED at
           the frame width — box-drawing chars offer no line-break opportunity,
           so without min-w-0 (flex items floor at their content width) plus
