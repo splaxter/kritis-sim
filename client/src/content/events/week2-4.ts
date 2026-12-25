@@ -212,6 +212,7 @@ Vlan    Mac Address       Type        Ports
           effects: { relationships: { kollegen: 10 }, stress: -5 },
         },
       ],
+      taskText: 'Im VLAN der Wasserwerke stimmt etwas nicht. Finde am Switch die Ursache: Was blockiert, und welches Gerät hängt an welchem Port?',
       hints: [
         'Tipp: LLDP kann dir zeigen, was wo angeschlossen ist.',
         'Tipp: Bei blinkenden roten LEDs könnte Spanning Tree einen Loop blockieren.',
@@ -415,6 +416,7 @@ drwxr-xr-x 2 root root 4096 Jan 10 2023 srv-test-2023/`,
           effects: { stress: -5 },
         },
       ],
+      taskText: 'Das Backup-Ziel ist voll. Finde heraus, was dort den Platz belegt, und schaffe Platz für das nächste Backup.',
       hints: [
         'Tipp: df zeigt den freien Speicherplatz an.',
         'Tipp: du zeigt an, welche Verzeichnisse wie viel Platz belegen.',
@@ -824,6 +826,7 @@ C        95.23      4.77 FileSystem C:\\`,
           effects: { stress: -5 },
         },
       ],
+      taskText: 'Laufwerk C: ist zu 95 % voll. Finde die Datei, die den Platz belegt.',
       hints: [
         'Tipp: Get-ChildItem kann Dateien mit ihrer Größe anzeigen.',
         'Tipp: Datenbank-Logs können sehr gross werden, wenn sie nicht richtig verwaltet werden.',

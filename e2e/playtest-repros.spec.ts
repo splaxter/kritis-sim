@@ -50,7 +50,7 @@ test('Repro 1a: nach ls verlangt die Hilfe nicht erneut ls', async ({ page }) =>
   await page.waitForTimeout(9000); // Leerlauf-Hilfe feuert nach 8 s
   const txt = await page.locator('.xterm').innerText();
   const letzterHinweis = txt.split('💡').pop() ?? '';
-  expect(letzterHinweis, `Hilfe nach ls: ${letzterHinweis.slice(0, 120)}`).toMatch(/`cat/);
+  expect(letzterHinweis, `Hilfe nach ls: ${letzterHinweis.slice(0, 120)}`).toMatch(/Probier cat system\.log/);
 });
 
 test('Repro 1b: nach ping und DNS kommt der Port-Hinweis', async ({ page }) => {

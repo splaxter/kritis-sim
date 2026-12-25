@@ -187,9 +187,11 @@ Einsteigermodus bis Woche 2, drei Story-Tage, Lernbereich bis Lektion 1.
   die Differenz vorher/nachher gemessen (`engine/effektDifferenz.ts`).
 - **`useGuiLevel` startete seinen Timer in einem State-Updater** — unter
   StrictMode (nur Dev) wurde die Belohnung doppelt gebucht.
-
-**Offen:**
-- Lektion 1 zeigt im Terminal kein Aufgabenfeld.
+- **15 Terminal-Level starteten ohne Auftrag im Aufgabenfeld**, darunter
+  Lektion 1 und alle vier Einsteiger-Tutorials. `engine/auftragImTerminal.test.ts`
+  prueft den ganzen Bestand.
+- **Jens' Tipps zeigten rohe Backticks und ein doppeltes 💡.** Beides erledigt
+  `engine/hinweisText.ts`; Befehle stehen jetzt fett.
 
 ---
 

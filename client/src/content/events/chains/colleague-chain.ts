@@ -101,6 +101,7 @@ Im Baramundi-Dashboard siehst du die Installation: 23% abgeschlossen.`,
           effects: { stress: -5 },
         },
       ],
+      taskText: 'Henrys Job installiert auf allen Clients einen Test-Treiber. Finde den laufenden Job und stoppe ihn.',
       hints: [
         'Tipp: In Baramundi können laufende Jobs gestoppt werden.',
         'Tipp: Je schneller du handelst, desto weniger Rechner sind betroffen.',

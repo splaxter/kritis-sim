@@ -93,6 +93,7 @@ Das ist Orientierung, noch keine Diagnose: Du weißt jetzt, wie man sich umsieht
           effects: { stress: -5 },
         },
       ],
+      taskText: 'Orientiere dich im Terminal:\n- Finde heraus, in welchem Ordner du bist\n- Zeig an, was dort liegt\n- Wechsle in einen der Ordner',
       hints: [
         '💡 Jens: "Okay, fangen wir an. Tippe `pwd` um zu sehen, wo du gerade bist."',
         '💡 Jens: "Super! Jetzt `ls` um die Dateien und Ordner hier zu sehen."',
@@ -189,6 +190,7 @@ Ob die beiden etwas miteinander zu tun haben, sagt dir keiner der drei Befehle. 
           effects: { stress: -5 },
         },
       ],
+      taskText: 'Lies das Log system.log auf drei Arten:\n- die ganze Datei\n- nur die ersten Zeilen\n- nur die letzten Zeilen',
       hints: [
         '💡 Jens: "Schau mal in den logs-Ordner. Tippe `ls` um zu sehen was da ist."',
         '💡 Jens: "Mit `cat dateiname` zeigst du den Inhalt einer Datei an. Probier `cat system.log`"',
@@ -334,6 +336,7 @@ Ein Filter zeigt, wonach du gesucht hast. Nie das, was daneben stand.`,
           effects: { stress: -5 },
         },
       ],
+      taskText: 'Jens braucht den Fehler aus error.log für ein Ticket:\n- Suche die Zeilen mit ERROR\n- Sieh nach, was direkt daneben steht',
       hints: [
         '💡 Jens: "Versuch mal `grep ERROR error.log` um nach Fehlern zu suchen."',
         '💡 Jens: "Mit `-i` ist die Suche case-insensitive: `grep -i failed auth.log`"',
@@ -499,6 +502,7 @@ Merke: Einen Dienst prüft man auf seinem Port, nicht auf seiner IP.`,
           effects: { stress: -5, relationships: { kollegen: 5 } },
         },
       ],
+      taskText: 'Der Mailserver mail.warm.local antwortet nicht. Prüfe drei Dinge:\n- Ist der Rechner erreichbar?\n- Löst der Name auf?\n- Nimmt der Maildienst auf Port 25 Verbindungen an?',
       hints: [
         '💡 Jens: "Zuerst testen ob der Server antwortet. Probier `ping mail.warm.local`"',
         '💡 Jens: "Auf einer echten Maschine läuft ping weiter, bis du Strg+C drückst. Mit `ping -c 3` legst du die Zahl vorher fest."',

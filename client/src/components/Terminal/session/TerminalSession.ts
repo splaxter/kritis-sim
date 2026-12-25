@@ -7,6 +7,7 @@
 // Task 4 scope: constructor, getSnapshot(), init() (connect banner + optional
 // beginner auto-hint + first prompt) and the private prompt computation. The
 // keystroke methods (handleData/handleHintRequest/tick) are STUBS returning [].
+import { hinweisMitSymbol, hinweisZeile } from '../../../engine/hinweisText';
 import { passtAufMuster } from '../../../engine/befehlsmuster';
 import { TerminalContext, Skills, GameModeId, EventEffects, FeedbackRule, TerminalSolution, SolvedBranch } from '@kritis/shared';
 import { ShellEngine, checkStateGoals, selectFeedback, CommandResult, Completion, formatGrid } from '../../../engine/shell';
@@ -165,7 +166,7 @@ export class TerminalSession {
 
     // Auto-show first hint only in beginner mode (not learning mode).
     if (gameMode === 'beginner' && context.hints.length > 0) {
-      effects.push({ type: 'writeLine', text: `\x1b[33m💡 ${context.hints[0]}\x1b[0m` });
+      effects.push({ type: 'writeLine', text: hinweisZeile(hinweisMitSymbol(context.hints[0])) });
       effects.push({ type: 'writeLine', text: '' });
       this.shownHints.add(0);
     }
@@ -380,7 +381,7 @@ export class TerminalSession {
             this.shownHints.add(index);
             return [
               { type: 'writeLine', text: '' },
-              { type: 'writeLine', text: `\x1b[33m💡 ${this.deps.context.hints[index]}\x1b[0m` },
+              { type: 'writeLine', text: hinweisZeile(hinweisMitSymbol(this.deps.context.hints[index])) },
               this.render(),
               { type: 'updateHints', count: this.shownHints.size },
             ];
@@ -782,7 +783,7 @@ export class TerminalSession {
     if (index === null) return [];
     this.shownHints.add(index);
     return [
-      { type: 'writeLine', text: `\r\n\x1b[33m${this.deps.context.hints[index]}\x1b[0m` },
+      { type: 'writeLine', text: `\r\n${hinweisZeile(this.deps.context.hints[index])}` },
       this.render(),
       { type: 'updateHints', count: this.shownHints.size },
     ];
@@ -853,7 +854,7 @@ export class TerminalSession {
     this.shownHints.add(index);
     return [
       { type: 'writeLine', text: '' },
-      { type: 'writeLine', text: '\x1b[33m💡 ' + hint + '\x1b[0m' },
+      { type: 'writeLine', text: hinweisZeile(hinweisMitSymbol(hint)) },
       { type: 'write', text: this.computePrompt() }, // bare fresh prompt, matches term.write(getTermPrompt())
     ];
   }

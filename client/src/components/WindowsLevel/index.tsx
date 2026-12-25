@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { EventEffects, GuiContext, Skills, GameModeId, SolvedBranch } from '@kritis/shared';
 import { FluentProvider, webDarkTheme, makeStyles, tokens } from '@fluentui/react-components';
+import { hinweisMitSymbol } from '../../engine/hinweisText';
 import { NarrativeText } from '../NarrativeText';
 import { WindowFrame } from './WindowFrame';
 import { TaskManager } from './apps/TaskManager';
@@ -264,7 +265,7 @@ export function WindowsLevel({ context, onSolved, onCancel, briefingOverride }: 
             <div className={styles.hints}>
               {visibleHints.map((h, i) => (
                 <div key={i} className={styles.hint}>
-                  💡 <NarrativeText text={h} />
+                  <NarrativeText text={hinweisMitSymbol(h)} />
                 </div>
               ))}
             </div>
