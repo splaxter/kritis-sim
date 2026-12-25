@@ -101,8 +101,8 @@ export function IntroScreen({ onEnter }: IntroScreenProps) {
             showPrompt ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          <div className="text-white/70 text-sm tracking-widest animate-pulse">
-            [ KLICKEN ODER ENTER ZUM STARTEN ]
+          <div className="text-white/70 text-sm tracking-widest">
+            [ KLICKEN ODER ENTER ZUM STARTEN ] <span aria-hidden="true" className="animate-pulse">▌</span>
           </div>
         </div>
       </div>

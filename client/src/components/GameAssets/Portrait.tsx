@@ -158,7 +158,7 @@ export function Portrait({
             {/* Loading state */}
             {!imageLoaded && (
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-terminal-green-dim animate-pulse">...</span>
+                <span aria-hidden="true" className="text-terminal-green-dim animate-pulse">...</span>
               </div>
             )}
           </>

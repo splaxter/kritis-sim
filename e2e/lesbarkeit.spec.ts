@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { levelKatalog } from '../client/src/engine/levelKatalog';
 import { createInitialState } from '../client/src/engine/gameState';
+import { getAllScenarios } from '../client/src/content/packs';
 import { getCampaign } from '../client/src/content/campaigns';
 import type { GameState } from '@kritis/shared';
 
@@ -215,3 +216,59 @@ for (const width of [320, 1280]) {
     expect(kopf.x + kopf.width).toBeLessThanOrEqual(width);
   });
 }
+
+/** Laufende CSS-Animationen (keine Uebergaenge), mit dem Text, den sie treffen. */
+const laufend = (page: Page) => page.evaluate(() =>
+  document.getAnimations()
+    .filter((a) => a instanceof CSSAnimation && a.playState === 'running')
+    .map((a) => {
+      const el = (a.effect as KeyframeEffect).target as HTMLElement;
+      return { name: (a as CSSAnimation).animationName, schmuck: !!el.closest('[aria-hidden="true"]') || !el.innerText?.trim(), text: el.innerText?.slice(0, 30) };
+    }));
+
+const kritisch = getAllScenarios().find((s) => s.id === 'CLOUD365-SC-003')!;
+async function kritischeKarte(page: Page) {
+  await ladeStand(page, {
+    ...createInitialState('ISB-1', 'intermediate'), currentWeek: 10, stress: 92,
+    completedScenarios: getAllScenarios().map((s) => s.id).filter((id) => id !== kritisch.id),
+  });
+  await expect(page.getByText(kritisch.title)).toBeVisible();
+  await expect(page.getByText('KRITISCH', { exact: true })).toBeVisible();
+  await expect(page.getByText(/BURNOUT-GEFAHR/)).toBeVisible();
+}
+
+test('Blinken: der Punkt pulsiert, der Text steht still', async ({ page }) => {
+  await kritischeKarte(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(async () => (await laufend(page)).length).toBeGreaterThan(0);
+  expect((await laufend(page)).filter((a) => !a.schmuck)).toEqual([]);
+});
+
+test('Blinken: bei reduzierten Animationen bewegt sich nichts', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.getByText(/ENTER ZUM STARTEN/)).toBeVisible();
+  expect(await laufend(page), 'Titelbild').toEqual([]);
+
+  await kritischeKarte(page);
+  expect(await laufend(page), 'kritische Karte').toEqual([]);
+
+  await page.goto('/?level');
+  await page.getByLabel('Suche').fill('KRITIS-SC-006');
+  await page.getByRole('button', { name: /^Öffnen: / }).first().click();
+  await page.locator('.xterm').click();
+  await page.waitForTimeout(300);
+  expect(await laufend(page), 'Terminal').toEqual([]);
+});
+
+test('Story-Bild erscheint auch ohne Einblendung', async ({ page }) => {
+  await ladeStand(page, createInitialState('LESBAR', 'story', 'probation'));
+  await expect(page.getByTestId('story-text')).toContainText('gleich fertig');
+  expect(await laufend(page)).toEqual([]);
+  const bild = page.locator('img[src*="/images/events/"]').last();
+  await expect.poll(() => bild.evaluate((el) => {
+    let o = 1;
+    for (let p: HTMLElement | null = el as HTMLElement; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity);
+    return o;
+  })).toBe(1);
+});

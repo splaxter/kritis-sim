@@ -270,7 +270,7 @@ export function SaveLoadModal({
 
             {/* Loading indicator */}
             {loading && (
-              <div className="text-center text-terminal-green-dim animate-pulse">
+              <div className="text-center text-terminal-green-dim">
                 Lade...
               </div>
             )}

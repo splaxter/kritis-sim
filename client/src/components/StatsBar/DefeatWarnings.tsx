@@ -1,6 +1,6 @@
 import type { DefeatWarning } from './bands';
 
-/** Hinweis auf eine nahende Niederlage. Nur das Kritische ist rot und pulsiert. */
+/** Hinweis auf eine nahende Niederlage. Nur das Kritische ist rot, und nur sein Zeichen pulsiert. */
 export function DefeatWarnings({ warnings, className = '' }: { warnings: DefeatWarning[]; className?: string }) {
   if (warnings.length === 0) return null;
   const kritisch = warnings[0].stufe === 'kritisch';
@@ -15,10 +15,11 @@ export function DefeatWarnings({ warnings, className = '' }: { warnings: DefeatW
           key={w.text}
           className={
             w.stufe === 'kritisch'
-              ? 'text-terminal-danger animate-pulse motion-reduce:animate-none'
+              ? 'text-terminal-danger'
               : 'text-terminal-warning'
           }
         >
+          {w.stufe === 'kritisch' && <span aria-hidden="true" className="animate-pulse">⚠ </span>}
           {w.text}
         </div>
       ))}

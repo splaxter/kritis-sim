@@ -390,7 +390,7 @@ describe('scenarioEngine', () => {
 
   describe('getUrgencyColor', () => {
     it('returns correct colors for each urgency level', () => {
-      expect(getUrgencyColor('critical')).toBe('text-red-500 animate-pulse');
+      expect(getUrgencyColor('critical')).toBe('text-red-500');
       expect(getUrgencyColor('high')).toBe('text-orange-400');
       expect(getUrgencyColor('medium')).toBe('text-yellow-400');
       expect(getUrgencyColor('low')).toBe('text-terminal-green-dim');

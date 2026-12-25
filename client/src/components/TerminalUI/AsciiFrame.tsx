@@ -139,7 +139,7 @@ export function AsciiBox({
   );
 }
 
-// Alert banner with blinking effect
+// Alert banner; with `blinking` only the marker in front pulses
 interface AlertBannerProps {
   message: string;
   level: 'info' | 'warning' | 'critical';
@@ -165,9 +165,10 @@ export function AlertBanner({
 
   return (
     <div
-      className={`font-mono border-2 p-2 ${levelStyles[level]} ${blinking ? 'animate-pulse' : ''}`}
+      className={`font-mono border-2 p-2 ${levelStyles[level]}`}
     >
       <div className="flex items-center gap-2">
+        {blinking && <span aria-hidden="true" className="animate-pulse">●</span>}
         <span className="font-bold">{levelIcons[level]}</span>
         <span>{message}</span>
       </div>

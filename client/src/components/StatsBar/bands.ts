@@ -84,17 +84,17 @@ export function getDefeatWarnings(state: GameState): DefeatWarning[] {
   const out: DefeatWarning[] = [];
 
   if (state.stress >= t.stressGameOver - 10) {
-    out.push({ stufe: 'kritisch', text: `⚠ BURNOUT-GEFAHR: Stress ${state.stress}. Bei ${t.stressGameOver} ist der Lauf vorbei.` });
+    out.push({ stufe: 'kritisch', text: `BURNOUT-GEFAHR: Stress ${state.stress}. Bei ${t.stressGameOver} ist der Lauf vorbei.` });
   } else if (state.stress >= t.stressGameOver - 30) {
     out.push({ stufe: 'frueh', text: `Der Stress steigt (${state.stress}). Bei ${t.stressGameOver} brennst du aus.` });
   }
   if (chef <= t.chefRelationshipGameOver + 20) {
-    out.push({ stufe: 'kritisch', text: '⚠ Dein Chef steht kurz davor, dich zu feuern.' });
+    out.push({ stufe: 'kritisch', text: 'Dein Chef steht kurz davor, dich zu feuern.' });
   } else if (chef <= t.chefRelationshipGameOver + 40) {
     out.push({ stufe: 'frueh', text: 'Dein Chef verliert die Geduld mit dir.' });
   }
   if (state.compliance <= t.complianceGameOver + 10) {
-    out.push({ stufe: 'kritisch', text: `⚠ Compliance nur noch ${state.compliance} %. Bei ${t.complianceGameOver} % kommt das Bußgeld, und der Lauf ist vorbei.` });
+    out.push({ stufe: 'kritisch', text: `Compliance nur noch ${state.compliance} %. Bei ${t.complianceGameOver} % kommt das Bußgeld, und der Lauf ist vorbei.` });
   } else if (state.compliance <= t.complianceGameOver + 25) {
     out.push({ stufe: 'frueh', text: `Die Compliance sinkt (${state.compliance} %). Bei ${t.complianceGameOver} % kommt das Bußgeld.` });
   }

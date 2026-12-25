@@ -18,25 +18,21 @@ const STATUS_CONFIG = {
     icon: '📞',
     label: 'Eingehender Anruf',
     color: 'text-terminal-warning',
-    animation: 'animate-pulse',
   },
   active: {
     icon: '🔊',
     label: 'Verbunden',
     color: 'text-terminal-green',
-    animation: '',
   },
   ended: {
     icon: '📵',
     label: 'Beendet',
     color: 'text-terminal-green-muted',
-    animation: '',
   },
   missed: {
     icon: '📵',
     label: 'Verpasst',
     color: 'text-terminal-danger',
-    animation: '',
   },
 };
 
@@ -53,11 +49,11 @@ export function PhoneCall({
 
   return (
     <div
-      className={`font-mono border-2 ${config.color.replace('text-', 'border-')} bg-terminal-bg p-4 ${config.animation}`}
+      className={`font-mono border-2 ${config.color.replace('text-', 'border-')} bg-terminal-bg p-4`}
     >
       {/* Header */}
       <div className="text-center mb-3">
-        <div className={`text-2xl ${config.color}`}>{config.icon}</div>
+        <div aria-hidden="true" className={`text-2xl ${config.color} ${status === 'incoming' ? 'animate-pulse' : ''}`}>{config.icon}</div>
         <div className={`text-sm ${config.color}`}>{config.label}</div>
       </div>
 
@@ -117,9 +113,9 @@ export function CallNotification({ caller, onClick }: CallNotificationProps) {
   return (
     <button
       onClick={onClick}
-      className="font-mono flex items-center gap-2 px-2 py-1 bg-terminal-warning/10 border border-terminal-warning text-terminal-warning animate-pulse hover:bg-terminal-warning/20 transition-colors"
+      className="font-mono flex items-center gap-2 px-2 py-1 bg-terminal-warning/10 border border-terminal-warning text-terminal-warning hover:bg-terminal-warning/20 transition-colors"
     >
-      <span>📞</span>
+      <span aria-hidden="true" className="animate-pulse">📞</span>
       <span className="text-sm">Anruf: {caller}</span>
     </button>
   );

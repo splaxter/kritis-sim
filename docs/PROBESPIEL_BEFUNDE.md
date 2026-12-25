@@ -330,6 +330,10 @@ sie nicht nochmal Zeit kosten:
   höchstens 0,2 % der Fälle, nachlässige in 23 % (Standard) und 58 % (KRITIS).
   Dazu warnt das Spiel zweistufig, auch im Story-Modus, wo die Warnung fehlte.
 
+- **Blinkender Text.** „KRITISCH" und die Burnout-Warnung blendeten auf halbe
+  Deckkraft ab, auch bei reduzierten Animationen. Jetzt pulsiert nur noch das
+  Zeichen daneben, und mit der Systemeinstellung steht alles still.
+
 ## Offen — hier weitersuchen
 
 - **Nutzertest mit Terminal-Einsteigern.** Steht seit PR #20 offen und wird von

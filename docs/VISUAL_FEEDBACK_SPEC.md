@@ -123,7 +123,11 @@ well before the banner fires. Keep the existing per-NPC name `color` accent.
 
 `getDefeatWarnings` (`StatsBar/bands.ts`) feeds `StatsBar/DefeatWarnings.tsx`, shown
 at the top of `StatsBar` and in the story mode's floating header. Critical lines
-come first; only they are red and pulse.
+come first; only they are red, and only their ⚠ pulses.
+
+**Text never pulses** (`components/blinken.test.ts`): `animate-pulse` fades to half
+opacity and made „KRITISCH" unreadable. Only decoration marked `aria-hidden="true"`
+may. With `prefers-reduced-motion` nothing moves (`index.css`).
 
 | Metric | early (amber) | critical (red) |
 |---|---|---|

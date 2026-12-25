@@ -84,7 +84,7 @@ export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, 
     if (!terminalRef.current) return;
 
     const term = new Terminal({
-      cursorBlink: true,
+      cursorBlink: !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
       fontFamily: 'JetBrains Mono, Fira Code, monospace',
       fontSize: 14,
       // Fehlermeldungen (Rot, 3,4:1) und der Start-Tipp (Grau, 2,7:1) waren mit

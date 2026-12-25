@@ -220,7 +220,7 @@ export function GameScreen({
           <Suspense
             fallback={
               <div className="border border-terminal-border p-4 text-center">
-                <div className="text-terminal-green animate-pulse">Wird geladen...</div>
+                <div className="text-terminal-green">Wird geladen...</div>
               </div>
             }
           >

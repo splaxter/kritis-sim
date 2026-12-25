@@ -48,14 +48,13 @@ export function UrgencyBadge({
   className = '',
 }: UrgencyBadgeProps) {
   const config = URGENCY_CONFIG[urgency];
-  const pulseClass =
-    animated && urgency === 'critical' ? 'animate-pulse' : '';
 
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border ${config.color} ${config.bgColor} border-current/30 ${pulseClass} ${className}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border ${config.color} ${config.bgColor} border-current/30 ${className}`}
     >
-      <span className={urgency === 'critical' ? 'animate-pulse' : ''}>
+      {/* Nur der Punkt pulsiert, das Wort bleibt lesbar. */}
+      <span aria-hidden="true" className={animated && urgency === 'critical' ? 'animate-pulse' : ''}>
         {config.icon}
       </span>
       {showLabel && <span className="text-xs font-mono">{config.label}</span>}
