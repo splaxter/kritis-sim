@@ -334,6 +334,10 @@ sie nicht nochmal Zeit kosten:
   Deckkraft ab, auch bei reduzierten Animationen. Jetzt pulsiert nur noch das
   Zeichen daneben, und mit der Systemeinstellung steht alles still.
 
+- **Fehlende Porträts lösten eine Anfrageschleife aus.** Die Bilddateien gab es
+  nie; ein Feld stellte 780 Anfragen in 3 Sekunden und zeigte „...". Jetzt
+  stehen dort die Textporträts, ohne Bildanfrage.
+
 ## Offen — hier weitersuchen
 
 - **Nutzertest mit Terminal-Einsteigern.** Steht seit PR #20 offen und wird von

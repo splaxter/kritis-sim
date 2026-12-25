@@ -272,3 +272,36 @@ test('Story-Bild erscheint auch ohne Einblendung', async ({ page }) => {
     return o;
   })).toBe(1);
 });
+
+/**
+ * Portraetbilder gab es nie. Der Server beantwortet jeden unbekannten Pfad mit
+ * der Startseite, das <img> schlug fehl und setzte dieselbe Adresse erneut:
+ * 780 Anfragen in drei Sekunden, und im Feld stand dauerhaft „...".
+ */
+const mitPortraet = new Set(
+  getAllScenarios().filter((s) => s.npcBark && /^(AMSE|TELEKOM|CLOUD365)-/.test(s.involvedNpcs?.[0] ?? '')).map((s) => s.involvedNpcs![0]),
+);
+for (const npc of mitPortraet) {
+  test(`Portraet ist da und passt ins Feld: ${npc}`, async ({ page }) => {
+    const szenario = getAllScenarios().find((s) => s.involvedNpcs?.[0] === npc && s.npcBark)!;
+    const anfragen: string[] = [];
+    page.on('request', (r) => { if (r.url().includes('/assets/images/')) anfragen.push(r.url()); });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await ladeStand(page, {
+      ...createInitialState('PORTRAET', 'intermediate'), currentWeek: 10,
+      completedScenarios: getAllScenarios().map((s) => s.id).filter((id) => id !== szenario.id),
+    });
+    await expect(page.getByText(szenario.title)).toBeVisible();
+    const feld = page.getByTestId('portraet');
+    await expect(feld).toBeVisible();
+    await expect(feld).not.toHaveText(/^\.*$/);
+    const masse = await feld.evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const t = r.getBoundingClientRect(), b = el.getBoundingClientRect();
+      return { passt: t.left >= b.left && t.right <= b.right && t.top >= b.top && t.bottom <= b.bottom, breite: t.width };
+    });
+    expect(masse.passt, JSON.stringify(masse)).toBe(true);
+    expect(anfragen).toEqual([]);
+  });
+}
