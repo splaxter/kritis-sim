@@ -287,11 +287,11 @@ export function WindowsLevel({ context, onSolved, onCancel, briefingOverride }: 
         <button
           onClick={showHint}
           disabled={hintsRemaining === 0}
-          className={hintsRemaining > 0 ? 'hover:underline' : 'text-terminal-green-muted'}
+          className={hintsRemaining > 0 ? 'hover:underline' : 'text-terminal-green-dim'}
         >
           [H] Hinweis ({hintsRemaining} übrig)
         </button>
-        <span className="text-terminal-green-muted">[ESC] Abbrechen</span>
+        <span className="text-terminal-green-dim">[ESC] Abbrechen</span>
       </div>
     </div>
   );

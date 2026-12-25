@@ -210,7 +210,7 @@ export function GameScreen({
     return (
       <div className="min-h-screen p-4 flex flex-col relative z-10">
         <div className="mb-4">
-          <StatsBar state={state} lessonLabel={lessonLabel} lessonProgressPercent={lessonProgressPercent} />
+          <StatsBar state={state} lessonLabel={lessonLabel} lessonProgressPercent={lessonProgressPercent} imLevel />
         </div>
         <div className="min-w-0 flex-1">
           <Suspense
