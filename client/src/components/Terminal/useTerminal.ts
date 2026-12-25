@@ -87,6 +87,9 @@ export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, 
       cursorBlink: true,
       fontFamily: 'JetBrains Mono, Fira Code, monospace',
       fontSize: 14,
+      // Fehlermeldungen (Rot, 3,4:1) und der Start-Tipp (Grau, 2,7:1) waren mit
+      // den Standardfarben kaum zu lesen; xterm hellt solche Farben auf.
+      minimumContrastRatio: 4.5,
       theme: {
         background: '#0a0a0a',
         foreground: '#00ff00',

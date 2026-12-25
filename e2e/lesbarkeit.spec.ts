@@ -1,4 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
+import { levelKatalog } from '../client/src/engine/levelKatalog';
+import { createInitialState } from '../client/src/engine/gameState';
+import { getCampaign } from '../client/src/content/campaigns';
+import type { GameState } from '@kritis/shared';
 
 /**
  * Kein lesbar gemeinter Text unter 4,5:1.
@@ -33,7 +37,7 @@ async function schwacheTexte(page: Page, ueberBild: boolean) {
     for (const n of wurzel.querySelectorAll<HTMLElement>('*')) {
       const text = [...n.childNodes].filter((k) => k.nodeType === 3).map((k) => k.textContent).join('').trim();
       if (!/[\p{L}\d]/u.test(text)) continue;
-      if (n.closest('[aria-hidden="true"], :disabled, .xterm, script, style')) continue;
+      if (n.closest('[aria-hidden="true"]:not(.xterm-rows), :disabled, .xterm-helpers, .xterm-accessibility, script, style')) continue;
       if (!n.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const kette: F[] = [];
       for (let p: HTMLElement | null = n; p; p = p.parentElement) {
@@ -48,7 +52,7 @@ async function schwacheTexte(page: Page, ueberBild: boolean) {
       // Ein Dialog ohne deckenden Grund laesst den Text dahinter durchscheinen.
       if (wurzel !== document.body) {
         let deckend = false;
-        for (let p: HTMLElement | null = n; p && p !== wurzel; p = p.parentElement) {
+        for (let p: HTMLElement | null = n; p && wurzel.contains(p); p = p.parentElement) {
           deckend ||= farbe(getComputedStyle(p).backgroundColor)[3] === 1;
         }
         if (!deckend) treffer.push(`durchscheinend „${text.slice(0, 40)}"`);
@@ -59,13 +63,15 @@ async function schwacheTexte(page: Page, ueberBild: boolean) {
   }, ueberBild);
 }
 
+async function pruefeAuf(page: Page, name: string, ueberBild = false) {
+  const { geprueft, treffer } = await schwacheTexte(page, ueberBild);
+  expect.soft(geprueft, `${name}: nichts gemessen`).toBeGreaterThan(2);
+  expect.soft(treffer, name).toEqual([]);
+}
+
 test('Alle Texte auf den Hauptbildschirmen sind lesbar', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const pruefe = async (name: string, ueberBild = false) => {
-    const { geprueft, treffer } = await schwacheTexte(page, ueberBild);
-    expect.soft(geprueft, `${name}: nichts gemessen`).toBeGreaterThan(2);
-    expect.soft(treffer, name).toEqual([]);
-  };
+  const pruefe = (name: string, ueberBild = false) => pruefeAuf(page, name, ueberBild);
   const klick = (name: RegExp) => page.getByRole('button', { name }).first().click();
 
   await page.goto('/');
@@ -115,3 +121,78 @@ test('Alle Texte auf den Hauptbildschirmen sind lesbar', async ({ page }) => {
   await expect(page.getByText('Der erste Prozess, der nicht mehr reagiert')).toBeVisible();
   await pruefe('Szenariokarte');
 });
+
+test('Impressum, Datenschutz und Namensabfrage sind lesbar', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText(/ENTER ZUM STARTEN/)).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Dein Name')).toBeVisible();
+  await pruefeAuf(page, 'Menü mit Namensabfrage');
+  for (const seite of ['Impressum', 'Datenschutz']) {
+    await page.getByRole('button', { name: seite, exact: true }).first().click();
+    await expect(page.getByText('[ESC] Schließen')).toBeVisible();
+    await pruefeAuf(page, seite);
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('[ESC] Schließen')).toHaveCount(0);
+  }
+});
+
+/** Ein Level je Windows-App, dazu Linux und PowerShell. */
+const jeArt = [...new Map(
+  levelKatalog().map((l) => [l.art === 'gui' ? `Windows ${l.guiContext?.app}` : l.art, l.id])
+)];
+for (const [art, id] of jeArt) {
+  test(`Level lesbar: ${art}`, async ({ page }) => {
+    await page.goto('/?level');
+    await page.getByLabel('Suche').fill(id);
+    await page.getByRole('button', { name: `Öffnen: ${id}`, exact: true }).click();
+    await expect(page.getByText('[ESC] Abbrechen').first()).toBeVisible();
+    if (!art.startsWith('Windows')) {
+      await page.locator('.xterm').click();
+      await page.keyboard.type('gibtsnicht');
+      await page.keyboard.press('Enter');
+    }
+    await page.waitForTimeout(500);
+    await pruefeAuf(page, art);
+  });
+}
+
+async function ladeStand(page: Page, stand: GameState) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript((e) => {
+    localStorage.setItem('kritis_player_id', 'lesbar');
+    localStorage.setItem('kritis_seen_intro', '1');
+    localStorage.setItem('kritis_name_skipped', '1');
+    localStorage.setItem('kritis_autosave_lesbar', e);
+  }, JSON.stringify({ version: 1, updatedAt: '2026-12-01T10:00:00.000Z', gameState: stand }));
+  await page.goto('/');
+  await page.getByText(/WEITER SPIELEN/).click();
+}
+
+for (const id of ['probation', 'audit-trail', 'kataster'] as const) {
+  test(`Abspann lesbar: ${id}`, async ({ page }) => {
+    const stand = createInitialState('LESBAR', 'story', id);
+    stand.storyState!.completedChapters = getCampaign(id).chapters.map((c) => c.id);
+    await ladeStand(page, stand);
+    await expect(page.getByText(getCampaign(id).endingHeadline)).toBeVisible();
+    await pruefeAuf(page, `Abspann ${id}`);
+  });
+}
+
+// Die Taste waehlt eine Antwort, die kein Level oeffnet.
+for (const [name, stand, niederlage, taste] of [
+  ['Niederlage', { compliance: 0 }, true, '1'],
+  ['letzter Tag', { currentWeek: 12, currentDay: 5 }, false, '3'],
+] as const) {
+  test(`Laufende kommt und ist lesbar: ${name}`, async ({ page }) => {
+    await ladeStand(page, { ...createInitialState('LESBAR', 'beginner'), ...stand });
+    // Genau eine Entscheidung und ein „Weiter": danach muss Schluss sein.
+    await expect(page.getByText(/\[Enter\] Auswählen/)).toBeVisible();
+    await page.keyboard.press(taste);
+    await expect(page.getByText(/AUSWIRKUNGEN/i).first()).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('— BILANZ —')).toBeVisible();
+    await expect(page.getByText(/Im Lernmodus kannst du/)).toHaveCount(niederlage ? 1 : 0);
+    await pruefeAuf(page, name);
+  });
+}

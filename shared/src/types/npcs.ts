@@ -8,6 +8,7 @@ export interface NpcContact {
   age?: number;
   personality: string;
   appearancePrompt?: string; // For AI image generation
+  /** Tonfall der Figur fuer Autoren. Wird nicht angezeigt; auf der Karte steht `Scenario.npcBark`. */
   catchphrases: string[];
   dialogueBarks?: string[]; // Random one-liners during interactions
 }

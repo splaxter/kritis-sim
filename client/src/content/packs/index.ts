@@ -92,15 +92,6 @@ export function getScenariosByDifficulty(minDifficulty: number, maxDifficulty: n
 }
 
 /**
- * Get a random catchphrase from an NPC contact
- */
-export function getRandomCatchphrase(contactId: string): string | undefined {
-  const contact = getContactById(contactId);
-  if (!contact || contact.catchphrases.length === 0) return undefined;
-  return contact.catchphrases[Math.floor(Math.random() * contact.catchphrases.length)];
-}
-
-/**
  * Get a random dialogue bark from an NPC contact
  */
 export function getRandomDialogueBark(contactId: string): string | undefined {

@@ -8,7 +8,6 @@ import {
   getScenariosForNpc,
   getScenariosByCategory,
   getScenariosByDifficulty,
-  getRandomCatchphrase,
   getContentStats,
 } from './index';
 
@@ -185,19 +184,27 @@ describe('Content Packs Registry', () => {
     });
   });
 
-  describe('getRandomCatchphrase', () => {
-    it('returns a catchphrase from Marco', () => {
-      const catchphrase = getRandomCatchphrase('AMSE-MARCO');
+  describe('npcBark — der Satz der Figur über der Szene', () => {
+    // Vorher würfelte die Karte einen Standardspruch: Marco bestritt Probleme,
+    // die es noch gar nicht gab, und Kevin sprach in Szenen, in denen er fehlt.
+    const mitSatz = getAllScenarios().filter((s) => s.npcBark);
 
-      expect(catchphrase).toBeDefined();
-      expect(typeof catchphrase).toBe('string');
-      expect(catchphrase!.length).toBeGreaterThan(0);
+    it('gehört zu einer Figur, die das Szenario nennt', () => {
+      expect(mitSatz.length).toBeGreaterThan(15);
+      for (const s of mitSatz) {
+        expect(getContactById(s.involvedNpcs?.[0] ?? ''), s.id).toBeDefined();
+      }
     });
 
-    it('returns undefined for unknown contact', () => {
-      const catchphrase = getRandomCatchphrase('UNKNOWN-CONTACT');
+    it('ist wörtliche Rede ohne Regieanweisung und steht nicht schon im Text', () => {
+      for (const s of mitSatz) {
+        expect(s.npcBark, s.id).not.toMatch(/[*"„“]/);
+        expect(s.flavorText, s.id).not.toContain(s.npcBark!);
+      }
+    });
 
-      expect(catchphrase).toBeUndefined();
+    it('jeder Satz kommt nur einmal vor', () => {
+      expect(new Set(mitSatz.map((s) => s.npcBark)).size).toBe(mitSatz.length);
     });
   });
 

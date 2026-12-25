@@ -107,6 +107,7 @@ export const internalScenarios: Scenario[] = [
     realWorldReference: 'IT-Budgetgespräche scheitern oft an fehlender Übersetzung zwischen technischer Notwendigkeit und Geschäftssprache.',
     bsiReference: 'BSI IT-Grundschutz: ORP.1 Organisation, ORP.5 Compliance Management',
     involvedNpcs: ['INTERN-KAEMMERER', 'INTERN-CHEF'],
+    npcBark: 'Sie bekommen Ihren Termin. Bringen Sie Zahlen mit, keine Fachbegriffe.',
     tags: ['budget', 'firewall', 'compliance', 'kaemmerer'],
   },
   {
@@ -157,6 +158,7 @@ export const internalScenarios: Scenario[] = [
     realWorldReference: 'Jahresgespräche sind entscheidend für die Karriere. Vorbereitung und Selbstreflexion sind Schlüssel.',
     bsiReference: 'BSI IT-Grundschutz: ORP.2 Personal',
     involvedNpcs: ['INTERN-CHEF'],
+    npcBark: 'Setz dich. Das Handy ist aus, ich hab mir Zeit genommen.',
     tags: ['career', 'performance', 'personal', 'chef'],
   },
   {
@@ -273,6 +275,7 @@ export const internalScenarios: Scenario[] = [
     realWorldReference: 'C-Level-Reporting ist eine Kernkompetenz für IT-Führungskräfte. Die Fähigkeit, Technik für Manager zu übersetzen, unterscheidet gute von durchschnittlichen IT-Leitern.',
     bsiReference: 'BSI IT-Grundschutz: ORP.1 Organisation, ISMS.1 Informationssicherheitsmanagement',
     involvedNpcs: ['INTERN-GF', 'INTERN-CHEF'],
+    npcBark: 'Haben Sie kurz Zeit? Es geht um die Aufsichtsratssitzung.',
     tags: ['reporting', 'management', 'aufsichtsrat', 'kommunikation'],
   },
   {
@@ -407,6 +410,7 @@ export const internalScenarios: Scenario[] = [
     realWorldReference: 'Kritische Systeme fallen gerne außerhalb der Arbeitszeit aus. Ein IT-Admin in KRITIS muss jederzeit handlungsfähig sein.',
     bsiReference: 'BSI IT-Grundschutz: DER.2.1 Behandlung von Sicherheitsvorfällen',
     involvedNpcs: ['INTERN-FACHABT'],
+    npcBark: 'Gehen Sie ran, gehen Sie ran … na endlich!',
     tags: ['notfall', 'disposition', 'datenbank', 'reaktionszeit'],
   },
   {
@@ -457,6 +461,7 @@ export const internalScenarios: Scenario[] = [
     realWorldReference: 'Bereitschaftsplanung ist einer der häufigsten Teamkonflikte in der IT. Transparente Regeln verhindern jährliche Dramen.',
     bsiReference: 'BSI IT-Grundschutz: ORP.2 Personal',
     involvedNpcs: ['INTERN-KOLLEGEN', 'INTERN-CHEF'],
+    npcBark: 'Heute muss der Plan stehen. Vorher geht hier keiner raus.',
     tags: ['team', 'bereitschaft', 'konflikt', 'planung'],
   },
   {
@@ -558,6 +563,7 @@ export const internalScenarios: Scenario[] = [
     realWorldReference: 'Unmögliche Deadlines sind IT-Alltag. Die Kunst ist, realistische Teillieferungen zu verhandeln statt zu scheitern.',
     bsiReference: 'BSI IT-Grundschutz: ORP.1 Organisation, ISMS.1 Informationssicherheitsmanagement',
     involvedNpcs: ['INTERN-CHEF', 'INTERN-GF'],
+    npcBark: 'Hast du kurz Zeit? Das wird dir nicht gefallen.',
     tags: ['deadline', 'dokumentation', 'nis2', 'stress'],
   },
   {
@@ -608,6 +614,7 @@ export const internalScenarios: Scenario[] = [
     realWorldReference: 'Regelmäßige Budget-Reviews sind Standard. Vorbereitung mit eigenen Optimierungsvorschlägen zeigt Professionalität.',
     bsiReference: 'BSI IT-Grundschutz: ORP.1 Organisation',
     involvedNpcs: ['INTERN-KAEMMERER', 'INTERN-CHEF'],
+    npcBark: 'Ich habe mir Ihre Kostenstelle einmal genauer angesehen.',
     tags: ['budget', 'kosten', 'kaemmerer', 'kontrolle'],
   },
   {
@@ -658,6 +665,7 @@ export const internalScenarios: Scenario[] = [
     realWorldReference: 'Management-Kommunikation ist IT-Aufgabe. Die Fähigkeit, Technik positiv aber ehrlich darzustellen, ist Karriere-relevant.',
     bsiReference: 'BSI IT-Grundschutz: ISMS.1 Informationssicherheitsmanagement',
     involvedNpcs: ['INTERN-GF'],
+    npcBark: 'Das wird ein großer Auftritt für unser Haus!',
     tags: ['kommunikation', 'marketing', 'vortrag', 'politik'],
   },
   {
@@ -708,6 +716,7 @@ export const internalScenarios: Scenario[] = [
     realWorldReference: 'Der Generationenkonflikt Legacy vs. Cloud ist in vielen IT-Teams real. Moderation statt Positionierung ist der Schlüssel.',
     bsiReference: 'BSI IT-Grundschutz: ORP.2 Personal',
     involvedNpcs: ['INTERN-KOLLEGEN'],
+    npcBark: 'Können wir das bitte in Ruhe besprechen?',
     tags: ['team', 'konflikt', 'cloud', 'legacy', 'moderation'],
   },
   {
@@ -820,6 +829,7 @@ export const internalScenarios: Scenario[] = [
     realWorldReference: 'Windows markiert Prozesse, die keine Fensternachrichten mehr verarbeiten, als „keine Rückmeldung". Der Task-Manager ist das Standardwerkzeug, um genau diesen einen Prozess zu beenden, statt das ganze System neu zu starten.',
     bsiReference: 'BSI IT-Grundschutz: OPS.1.1.2 Ordnungsgemäße IT-Administration',
     involvedNpcs: ['INTERN-FACHABT'],
+    npcBark: 'Hast du kurz Zeit? Diesmal brennt es nicht.',
     /**
      * Einsteiger und Standard, NICHT KRITIS: Der erste Griff zum Task-Manager
      * gehört an den Anfang einer Laufbahn, nicht in Woche 1 eines

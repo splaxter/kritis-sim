@@ -1,6 +1,6 @@
 import { Scenario, ScenarioChoice } from '@kritis/shared';
 import { getUrgencyColor, getUrgencyLabel } from '../../engine/scenarioEngine';
-import { getContactById, getRandomCatchphrase } from '../../content/packs';
+import { getContactById } from '../../content/packs';
 import { NarrativeText } from '../NarrativeText';
 import { useState, useEffect, useRef } from 'react';
 import { beiMausbewegung } from '../../hooks/mausauswahl';
@@ -76,18 +76,6 @@ export function ScenarioCard({ scenario, onChoice, inputBlocked = false }: Scena
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [inputBlocked, scenario, selectedIndex, onChoice]);
 
-  const [npcBark, setNpcBark] = useState<string | null>(null);
-
-  // Get random catchphrase from involved NPC on mount
-  useEffect(() => {
-    if (scenario.involvedNpcs && scenario.involvedNpcs.length > 0) {
-      const catchphrase = getRandomCatchphrase(scenario.involvedNpcs[0]);
-      if (catchphrase) {
-        setNpcBark(catchphrase);
-      }
-    }
-  }, [scenario]);
-
   // Get NPC contact info for display
   const primaryNpc = scenario.involvedNpcs?.[0]
     ? getContactById(scenario.involvedNpcs[0])
@@ -118,15 +106,15 @@ export function ScenarioCard({ scenario, onChoice, inputBlocked = false }: Scena
       {/* Title */}
       <h2 className="text-xl mb-4">&gt; {scenario.title}</h2>
 
-      {/* NPC bark if available - now with portrait */}
-      {npcBark && primaryNpc && (
+      {/* Der Satz der Figur gehoert zur Szene (scenario.npcBark), kein Zufallsspruch. */}
+      {scenario.npcBark && primaryNpc && (
         <div className="mb-4 p-3 border-l-2 border-terminal-info bg-terminal-bg-secondary flex gap-3 items-start">
           {portraitId && (
             <Portrait npcId={portraitId} size="sm" showName={false} />
           )}
           <div className="flex-1">
             <span className="text-terminal-info font-bold">{primaryNpc.name}:</span>
-            <p className="text-terminal-green-dim italic mt-1">"<NarrativeText text={npcBark} />"</p>
+            <p className="text-terminal-green-dim italic mt-1">"<NarrativeText text={scenario.npcBark} />"</p>
           </div>
         </div>
       )}

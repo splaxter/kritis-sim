@@ -36,3 +36,16 @@ describe('ScenarioCard — die angezeigten Tasten tun etwas', () => {
     expect(onChoice).not.toHaveBeenCalled();
   });
 });
+
+describe('ScenarioCard — die Figur sagt, was zur Szene passt', () => {
+  it('zeigt den Satz des Szenarios', () => {
+    render(<ScenarioCard scenario={{ ...scenario, npcBark: 'Hast du kurz Zeit?' }} onChoice={vi.fn()} />);
+    expect(screen.getByText(/Hast du kurz Zeit\?/)).toBeInTheDocument();
+    expect(screen.getByText('Sabine Müller:')).toBeInTheDocument();
+  });
+
+  it('ohne Satz schweigt sie, statt einen Standardspruch zu würfeln', () => {
+    render(<ScenarioCard scenario={{ ...scenario, npcBark: undefined }} onChoice={vi.fn()} />);
+    expect(screen.queryByText('Sabine Müller:')).not.toBeInTheDocument();
+  });
+});

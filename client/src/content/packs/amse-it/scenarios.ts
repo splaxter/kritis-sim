@@ -42,6 +42,7 @@ export const amseScenarios: Scenario[] = [
     realWorldReference: 'Managed Security Service Provider (MSSPs) betreuen oft 20+ Kunden gleichzeitig. Tippfehler bei Portnummern sind häufig.',
     bsiReference: 'BSI IT-Grundschutz: OPS.2.1 Outsourcing',
     involvedNpcs: ['AMSE-MARCO'],
+    npcBark: 'Port 8443? Trag ich euch ein, das ist schnell gemacht.',
     tags: ['firewall', 'sophos', 'vendor', 'verify'],
     terminalContext: {
       type: 'windows',
@@ -142,6 +143,7 @@ export const amseScenarios: Scenario[] = [
     realWorldReference: 'IPsec-VPN-Timeouts sind eine der häufigsten Ursachen für VPN-Disconnects. Default-Werte passen selten zur produktiven Nutzung.',
     bsiReference: 'BSI IT-Grundschutz: NET.3.3 VPN',
     involvedNpcs: ['AMSE-MARCO'],
+    npcBark: 'Auf unserer Seite steht der Tunnel, da hab ich nachgesehen.',
     tags: ['vpn', 'ipsec', 'logs', 'troubleshooting'],
     terminalContext: {
       type: 'linux',
@@ -287,6 +289,7 @@ export const amseScenarios: Scenario[] = [
     realWorldReference: 'Freitag-Deployments sind laut DevOps-Statistiken 3x häufiger fehlerursächlich als Dienstag-Deployments.',
     bsiReference: 'BSI IT-Grundschutz: OPS.1.1.3 Patch- und Änderungsmanagement',
     involvedNpcs: ['AMSE-MARCO'],
+    npcBark: 'Das geht ganz schnell, abends merkt das bei euch keiner.',
     tags: ['change-management', 'update', 'kritis', 'friday'],
   },
   {
@@ -470,6 +473,7 @@ export const amseScenarios: Scenario[] = [
     realWorldReference: 'DNS ist die häufigste Ursache für \'Internet geht nicht\' — laut Cloudflare verursachen DNS-Probleme 30% aller Internet-Ausfälle.',
     bsiReference: 'BSI IT-Grundschutz: NET.1.2 Netzmanagement, APP.3.6 DNS-Server',
     involvedNpcs: ['AMSE-MARCO', 'AMSE-STEFAN'],
+    npcBark: 'Ihr seid heute nicht die Einzigen. Ich melde mich, sobald ich was weiß.',
     tags: ['dns', 'outage', 'sla', 'troubleshooting'],
     terminalContext: {
       type: 'windows',
@@ -578,6 +582,7 @@ export const amseScenarios: Scenario[] = [
     realWorldReference: 'Abgelaufene Security-Lizenzen: Laut Gartner haben 25% der Unternehmen mindestens eine abgelaufene Security-Lizenz aktiv.',
     bsiReference: 'BSI IT-Grundschutz: OPS.1.1.5 Protokollierung, OPS.2.1 Outsourcing',
     involvedNpcs: ['AMSE-MARCO', 'AMSE-STEFAN'],
+    npcBark: 'Um Verlängerungen müsst ihr euch nicht kümmern, das läuft bei uns automatisch. Eigentlich.',
     tags: ['license', 'sophos', 'security', 'deadline'],
   },
   {
@@ -620,6 +625,7 @@ export const amseScenarios: Scenario[] = [
     realWorldReference: 'Fehlende Dokumentation durch externe Dienstleister ist eines der häufigsten Audit-Findings.',
     bsiReference: 'BSI IT-Grundschutz: OPS.2.1 Outsourcing, ORP.5 Compliance Management',
     involvedNpcs: ['AMSE-MARCO', 'AMSE-STEFAN'],
+    npcBark: 'Doku haben wir. Die muss ich nur noch zusammensuchen.',
     tags: ['documentation', 'nis2', 'audit', 'contract'],
     terminalContext: {
       type: 'linux',

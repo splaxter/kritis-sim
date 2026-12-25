@@ -309,7 +309,26 @@ sie nicht nochmal Zeit kosten:
   und getippte Berichtsfelder. Eine Dateisumme in KRITIS-SC-006 hing am Text
   und wurde nachgerechnet.
 
+- **Sprüche passten nicht zur Szene.** Die Szenariokarte würfelte einen
+  Standardspruch der Figur, auch wenn sie gar nicht dabei war. Jetzt trägt das
+  Szenario seinen Satz selbst (`npcBark`); wer fehlt, schweigt.
+
+- **Terminal-Meldungen waren zu dunkel.** Fehler standen mit 3,4:1 da, der
+  Start-Tipp mit 2,7:1. xterm hält jetzt mindestens 4,5:1 ein. Übersehen
+  wurde es, weil `e2e/lesbarkeit.spec.ts` das Terminal ausließ. Die Wache misst
+  jetzt auch Impressum, Datenschutz, je ein Level pro Windows-App, beide Shells,
+  die drei Abspänne und die Niederlage; dort war sonst nichts zu beanstanden.
+
+- **Der Lauf endete nicht, wenn er enden sollte.** „Weiter" auf dem Ergebnis
+  meldete die Niederlage und setzte sofort wieder den nächsten Tag. Mit
+  Compliance 0 % spielte man einfach weiter, ebenso nach dem letzten Tag. Nur der echte Browser zeigte das;
+  bewacht in `e2e/lesbarkeit.spec.ts` („Laufende").
+
 ## Offen — hier weitersuchen
+
+- **Burnout ist nicht erreichbar.** Stress ist bei 100 gedeckelt, und vor der
+  Prüfung baut die Nacht mindestens 4 Punkte ab. Die Grenze liegt in allen
+  sichtbaren Modi bei 100 oder höher. Eine Balance-Entscheidung, kein Fix.
 
 - **Nutzertest mit Terminal-Einsteigern.** Steht seit PR #20 offen und wird von
   keiner Sichtung ersetzt: Sie prüfen Erreichbarkeit, nicht Gefühl.
