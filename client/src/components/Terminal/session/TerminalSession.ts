@@ -651,8 +651,6 @@ export class TerminalSession {
 
     if (result.clearScreen) {
       effects.push({ type: 'clearScreen' });
-      effects.push(...this.finishShellResult(result, cmdName));
-      return effects;
     }
 
     // Live network command (ping etc.): pace the reply lines so it feels like
@@ -669,7 +667,8 @@ export class TerminalSession {
     // Show stdout AND stderr — a pipeline can produce both
     // (`grep x missing | wc -l` prints grep's error and wc's 0).
     if (result.output) {
-      for (const shellLine of result.output.split('\n')) {
+      // Der letzte Umbruch beendet eine Zeile, er beginnt keine neue.
+      for (const shellLine of result.output.replace(/\n$/, '').split('\n')) {
         effects.push({ type: 'writeLine', text: shellLine });
       }
     }

@@ -4,6 +4,7 @@
  */
 
 import { ShellCommand, ParsedArgs, ExecutionContext, CommandResult } from '../../types';
+import { mitUmbruch, ohneLetztenUmbruch } from '../../quoting';
 
 export const helpCommand: ShellCommand = {
   name: 'help',
@@ -41,12 +42,13 @@ Diese Shell-Befehle sind intern definiert. Tippen Sie \`help' um diese Liste zu 
 Verfügbare Befehle:
   Navigation:     cd, pwd, ls, tree
   Dateien:        cat, head, tail, less, touch, mkdir, rm, cp, mv, chmod
-  Suche:          grep, find
-  Text:           echo, sort, uniq, cut, wc, sed, awk, tr, nl, tac, rev
+  Suche:          grep, find, xargs
+  Text:           echo, sort, uniq, cut, wc, sed, awk, tr, nl, tac, rev, seq
   Analyse:        base64, sha256sum, md5sum, strings, xxd, stat, file, tee
   System:         whoami, hostname, uname, id, date, uptime, ps, kill, df, du, free
   Netzwerk:       ping, ifconfig, ip, netstat, dig, nslookup, curl, wget
   Shell:          help, history, clear, exit, export, env, alias, man, which, type
+  Schleife:       for x in …; do …; done
   Sonstiges:      sudo
 
 Tippen Sie \`help name' für mehr Informationen über \`name'.
@@ -475,27 +477,43 @@ export const sourceCommand: ShellCommand = {
     }
 
     // Actually execute the file line by line, like a real `source`.
-    const outputs: string[] = [];
+    let text = '';
     const errors: string[] = [];
     let exitCode = 0;
     for (const line of result.value.split('\n')) {
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith('#') || !ctx.execute) continue;
       const res = ctx.execute(trimmed);
-      if (res.output) outputs.push(res.output);
+      text += res.offen ? res.output : mitUmbruch(res.output);
       if (res.error) errors.push(res.error);
       exitCode = res.exitCode;
     }
 
     return {
-      output: outputs.join('\n'),
+      output: ohneLetztenUmbruch(text),
       exitCode,
       error: errors.length > 0 ? errors.join('\n') : undefined,
     };
   },
 };
 
+export const trueCommand: ShellCommand = {
+  name: 'true',
+  description: 'Do nothing, successfully',
+  usage: 'true',
+  execute: () => ({ output: '', exitCode: 0 }),
+};
+
+export const falseCommand: ShellCommand = {
+  name: 'false',
+  description: 'Do nothing, unsuccessfully',
+  usage: 'false',
+  execute: () => ({ output: '', exitCode: 1 }),
+};
+
 export const builtinCommands: ShellCommand[] = [
+  trueCommand,
+  falseCommand,
   helpCommand,
   clearCommand,
   historyCommand,

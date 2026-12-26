@@ -2,7 +2,7 @@
 import { Skills } from '@kritis/shared';
 
 // `clearScreen` is a distinct effect (not folded into `writeLine`) because
-// `term.clear()` is a real external action used by Ctrl-L and `result.clearScreen`.
+// clearing is a real external action used by Ctrl-L and `result.clearScreen`.
 export type TerminalEffect =
   | { type: 'writeLine'; text: string }
   // Raw write WITHOUT a trailing newline (maps to term.write, not term.writeln).

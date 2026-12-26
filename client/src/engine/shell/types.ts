@@ -63,10 +63,18 @@ export interface ParsedArgs {
   flags: Record<string, boolean>;
   options: Record<string, string>;
   raw: string;
+  /** Alle Woerter samt Befehl, nach Anfuehrungszeichen und Platzhaltern (`xargs`, `sed -e … -e …`). */
+  argv?: string[];
 }
 
 export interface CommandResult {
+  /**
+   * Der letzte Umbruch darf fehlen: `a` und `a\n` sind beide die Zeile „a",
+   * `\n` ist eine leere Zeile, '' ist gar keine Ausgabe.
+   */
   output: string;
+  /** Die Ausgabe endet OHNE Umbruch (`echo -n`, `printf 'a'`). */
+  offen?: boolean;
   exitCode: number;
   error?: string;
   sideEffects?: CommandSideEffect[];

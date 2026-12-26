@@ -142,3 +142,158 @@ export function rechne(ausdruck: string, variable: (name: string) => string): st
   if (p < teile.length) fehler('syntax error in expression');
   return String(wert === 0 ? 0 : wert);
 }
+
+/** Ein Wort so schreiben, dass die Shell genau dieses Wort liest. */
+export function alsWort(wort: string): string {
+  return /^[\w@%+=:,./-]+$/.test(wort) ? wort : `'${wort.replace(/'/g, "'\\''")}'`;
+}
+
+/** Zeilenausgabe endet mit einem Umbruch, auch wenn der Befehl ihn weglaesst. */
+export function mitUmbruch(text: string): string {
+  return text === '' || text.endsWith('\n') ? text : text + '\n';
+}
+
+/**
+ * Den letzten Umbruch weglassen, ausser er traegt eine Leerzeile: Eine Ausgabe
+ * `a\n` und `a` bedeuten in der Shell dasselbe, `\n` ist eine leere Zeile.
+ */
+export function ohneLetztenUmbruch(text: string): string {
+  return /[^\n]\n$/.test(text) ? text.slice(0, -1) : text;
+}
+
+const BLOCK_ENDE: Record<string, string> = { for: 'done', while: 'done', until: 'done', if: 'fi' };
+/** Nach diesen Woertern steht wieder ein Befehl. */
+const BEFEHL_FOLGT = new Set(['while', 'until', 'if', 'do', 'then', 'else', 'elif', '!']);
+
+/**
+ * Zusammengesetzte Befehle (`for … done`): Bereiche [von, bis), in denen `;`,
+ * `|` und `>` zum Block gehoeren. Schluesselwoerter zaehlen nur dort, wo ein
+ * Befehl stehen kann: `echo done` schliesst nichts. Ein offener Block reicht
+ * bis zum Ende der Zeile.
+ */
+export function bloecke(input: string, frei: boolean[]): { von: number; bis: number; offen: boolean }[] {
+  const gefunden: { von: number; bis: number; offen: boolean }[] = [];
+  const stapel: string[] = [];
+  let von = 0;
+  let befehl = true;
+  let i = 0;
+  while (i < input.length) {
+    if (frei[i] && /\s/.test(input[i])) { i++; continue; }
+    if (frei[i] && /[;|&]/.test(input[i])) { befehl = true; i++; continue; }
+    const start = i;
+    while (i < input.length && !(frei[i] && /[\s;|&]/.test(input[i]))) i++;
+    if (!befehl) continue;
+    const wort = input.slice(start, i);
+    befehl = BEFEHL_FOLGT.has(wort);
+    if (Object.hasOwn(BLOCK_ENDE, wort)) {
+      if (stapel.length === 0) von = start;
+      stapel.push(BLOCK_ENDE[wort]);
+    } else if (stapel.length > 0 && wort === stapel[stapel.length - 1]) {
+      stapel.pop();
+      if (stapel.length === 0) gefunden.push({ von, bis: i, offen: false });
+    }
+  }
+  if (stapel.length > 0) gefunden.push({ von, bis: input.length, offen: true });
+  return gefunden;
+}
+
+/** Wie `freieZeichen`, aber das Innere von `for … done` gilt als ein Stueck. */
+export function trennzeichen(input: string, bash: boolean): boolean[] {
+  const frei = freieZeichen(input, bash);
+  if (!bash) return frei;
+  for (const { von, bis } of bloecke(input, frei)) frei.fill(false, von, bis);
+  return frei;
+}
+
+/** Mehr Woerter wuerden den Browser anhalten. */
+const KLAMMER_MAX = 10000;
+
+/** `{a,b}` und `{1..3}`: rein auf dem Text, vor jeder anderen Ersetzung. */
+export function loeseKlammern(input: string): string {
+  if (!input.includes('{')) return input;
+  const frei = freieZeichen(input, true);
+  let ergebnis = '';
+  let i = 0;
+  while (i < input.length) {
+    if (frei[i] && /\s/.test(input[i])) { ergebnis += input[i++]; continue; }
+    const start = i;
+    while (i < input.length && !(frei[i] && /\s/.test(input[i]))) i++;
+    ergebnis += wortVarianten(input.slice(start, i)).join(' ');
+  }
+  return ergebnis;
+}
+
+function wortVarianten(wort: string): string[] {
+  const frei = freieZeichen(wort, true);
+  for (let auf = 0; auf < wort.length; auf++) {
+    if (!frei[auf] || wort[auf] !== '{' || wort[auf - 1] === '$') continue;
+    let tiefe = 0;
+    let zu = -1;
+    const kommas: number[] = [];
+    for (let k = auf; k < wort.length; k++) {
+      if (!frei[k]) continue;
+      if (wort[k] === '{') tiefe++;
+      else if (wort[k] === '}' && --tiefe === 0) { zu = k; break; }
+      else if (wort[k] === ',' && tiefe === 1) kommas.push(k);
+    }
+    if (zu < 0) continue;
+    const grenzen = [auf, ...kommas, zu];
+    const mitte = kommas.length > 0
+      ? grenzen.slice(1).flatMap((g, n) => wortVarianten(wort.slice(grenzen[n] + 1, g)))
+      : reihe(wort.slice(auf + 1, zu));
+    if (!mitte) continue;
+    const hinten = wortVarianten(wort.slice(zu + 1));
+    if (mitte.length * hinten.length > KLAMMER_MAX) throw new Error('brace expansion: zu viele Wörter');
+    return mitte.flatMap(m => hinten.map(h => wort.slice(0, auf) + m + h));
+  }
+  return [wort];
+}
+
+function reihe(inhalt: string): string[] | null {
+  const zahl = inhalt.match(/^(-?\d+)\.\.(-?\d+)(?:\.\.-?(\d+))?$/);
+  const buchstabe = inhalt.match(/^([A-Za-z])\.\.([A-Za-z])(?:\.\.-?(\d+))?$/);
+  const m = zahl ?? buchstabe;
+  if (!m) return null;
+  const [a, b] = zahl ? [Number(m[1]), Number(m[2])] : [m[1].charCodeAt(0), m[2].charCodeAt(0)];
+  const schritt = Number(m[3] ?? 1) || 1;
+  if (Math.abs(b - a) / schritt > KLAMMER_MAX) throw new Error('brace expansion: zu viele Wörter');
+  const breite = zahl && /^-?0\d/.test(`${m[1]}`) || zahl && /^-?0\d/.test(m[2])
+    ? Math.max(m[1].length, m[2].length) : 0;
+  const werte: string[] = [];
+  for (let n = 0; n <= Math.abs(b - a); n += schritt) {
+    const wert = a <= b ? a + n : a - n;
+    werte.push(!zahl ? String.fromCharCode(wert)
+      : wert < 0 ? '-' + String(-wert).padStart(breite - 1, '0') : String(wert).padStart(breite, '0'));
+  }
+  return werte;
+}
+
+export interface ForSchleife { name: string; worte: string; rumpf: string }
+
+/** `for NAME in WORTE; do RUMPF; done` zerlegen, oder der Syntaxfehler dazu. */
+export function leseFor(input: string): ForSchleife | { fehler: string } {
+  const unerwartet = (rest: string) =>
+    ({ fehler: `syntax error near unexpected token \`${rest.match(/^(\(\(|[^\s;|&]+|.)/)?.[0] ?? 'newline'}'` });
+  const kopf = input.match(/^for\s+(\S+?)(?=[\s;]|$)\s*/);
+  if (!kopf) return unerwartet(input.slice(3).trim());
+  if (kopf[1].startsWith('((')) return { fehler: '`for ((…))\' gibt es in diesem Terminal nicht, nur `for x in …; do …; done\'' };
+  if (!/^[A-Za-z_]\w*$/.test(kopf[1])) return { fehler: `\`${kopf[1]}': not a valid identifier` };
+
+  let rest = input.slice(kopf[0].length);
+  let worte = '';
+  if (/^in(?=[\s;]|$)/.test(rest)) {
+    rest = rest.slice(2);
+    const frei = freieZeichen(rest, true);
+    const ende = frei.findIndex((f, i) => f && /[;|&<>]/.test(rest[i]));
+    if (ende < 0) return { fehler: 'syntax error: unexpected end of file' };
+    if (rest[ende] !== ';') return unerwartet(rest.slice(ende));
+    worte = rest.slice(0, ende).trim();
+    rest = rest.slice(ende);
+  }
+  rest = rest.replace(/^\s*;?\s*/, '');
+  if (!/^do(?=\s|;|$)/.test(rest)) return unerwartet(rest);
+  rest = rest.slice(2).trim();
+  if (/^[;|&]/.test(rest)) return unerwartet(rest);
+  const rumpf = rest.replace(/done$/, '').trim().replace(/;$/, '').trim();
+  return rumpf ? { name: kopf[1], worte, rumpf } : unerwartet('done');
+}

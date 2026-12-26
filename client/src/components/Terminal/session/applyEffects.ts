@@ -33,7 +33,9 @@ export function applyEffects(term: Terminal, effects: TerminalEffect[], ctx: Eff
         term.write('\x07');
         break;
       case 'clearScreen':
-        term.clear();
+        // Als Text, nicht als term.clear(): Das liefe der noch ungelesenen
+        // Ausgabe davor weg und behielte die Zeile mit dem getippten `clear`.
+        term.write('\x1b[2J\x1b[3J\x1b[H');
         break;
       case 'updateHints':
         // No-op: React hint state is synced from session.getSnapshot() after
