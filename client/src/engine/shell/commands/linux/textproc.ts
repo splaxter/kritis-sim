@@ -5,6 +5,7 @@
 
 import { ShellCommand, ParsedArgs, ExecutionContext, CommandResult, Completion, CompletionContext } from '../../types';
 import { loeseEscapes, mitUmbruch, ohneLetztenUmbruch, zeilenVon } from '../../quoting';
+import { lesefehler, mitFehlern } from './lesefehler';
 import { starteProgramm } from './xargs';
 import { laufeSed, leseSed, type SedBefehl } from './sedSkript';
 
@@ -570,7 +571,7 @@ export const uniqCommand: ShellCommand = {
     } else {
       const result = ctx.vfs.readFile(args.positional[0]);
       if (!result.ok) {
-        return { output: '', exitCode: 1, error: result.error };
+        return { output: '', exitCode: 1, error: lesefehler('uniq', args.positional[0], result.error) };
       }
       content = result.value;
     }
@@ -662,6 +663,7 @@ export const cutCommand: ShellCommand = {
     }
 
     let content = '';
+    const errors: string[] = [];
 
     if (args.positional.length === 0) {
       if (ctx.stdin) {
@@ -673,7 +675,8 @@ export const cutCommand: ShellCommand = {
       for (const file of args.positional) {
         const result = ctx.vfs.readFile(file);
         if (!result.ok) {
-          return { output: '', exitCode: 1, error: result.error };
+          errors.push(lesefehler('cut', file, result.error));
+          continue;
         }
         content += result.value + (result.value.endsWith('\n') || result.value === '' ? '' : '\n');
       }
@@ -704,7 +707,7 @@ export const cutCommand: ShellCommand = {
       }
     }
 
-    return { output: results.join('\n'), exitCode: 0 };
+    return { output: results.join('\n'), ...mitFehlern(errors) };
   },
 
   getCompletions(partial: string, ctx: CompletionContext): Completion[] {

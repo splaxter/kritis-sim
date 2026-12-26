@@ -4,6 +4,7 @@
  */
 
 import { ShellCommand, ParsedArgs, ExecutionContext, CommandResult, Completion, CompletionContext, VFSNode } from '../../types';
+import { mitFehlern } from './lesefehler';
 import { formatGrid } from '../../gridLayout';
 
 // ANSI color codes
@@ -91,6 +92,7 @@ export const lsCommand: ShellCommand = {
     { short: 'a', long: 'all', description: 'Do not ignore entries starting with .' },
     { short: 'l', description: 'Use a long listing format' },
     { short: 'h', long: 'human-readable', description: 'Print human readable sizes' },
+    { short: 'd', long: 'directory', description: 'List directories themselves, not their contents' },
     { short: 'R', long: 'recursive', description: 'List subdirectories recursively' },
     { short: '1', description: 'List one file per line' },
     { long: 'color', description: 'Colorize the output' },
@@ -107,26 +109,34 @@ export const lsCommand: ShellCommand = {
     const onePerLine = args.flags['1'] || !isTty;
     const colorize = isTty || !!args.flags['color'];
 
-    const paths = args.positional.length > 0 ? args.positional : ['.'];
+    const targets = args.positional.length > 0 ? args.positional : ['.'];
     const outputs: string[] = [];
-    const multipleTargets = paths.length > 1;
+    const errors: string[] = [];
+    const multipleTargets = targets.length > 1;
+
+    // Wie das echte ls: Fehler halten nichts auf, erst die Dateien (mit -d auch
+    // Ordner), dann die Ordnerinhalte. Der Name bleibt, wie er getippt wurde.
+    const einzeln: VFSNode[] = [];
+    const paths: string[] = [];
+    for (const path of [...targets].sort((a, b) => a.localeCompare(b))) {
+      const stat = ctx.vfs.stat(ctx.vfs.resolvePath(path));
+      if (!stat.ok) errors.push(`ls: cannot access '${path}': No such file or directory`);
+      else if (args.flags['d'] || args.flags['directory'] || stat.value.type !== 'directory') {
+        einzeln.push({ ...stat.value, name: path });
+      } else paths.push(path);
+    }
+    if (longFormat) outputs.push(...einzeln.map(e => formatLongEntry(e, humanReadable, colorize)));
+    else if (onePerLine) outputs.push(...einzeln.map(e => colorizeEntry(e, colorize)));
+    else outputs.push(...formatGrid(einzeln.map(e => colorizeEntry(e, colorize)), ctx.termCols ?? 80));
+    if (einzeln.length > 0 && paths.length > 0) outputs.push('');
 
     for (const path of paths) {
       const resolved = ctx.vfs.resolvePath(path);
-
-      // Check if it's a file
-      if (ctx.vfs.isFile(resolved)) {
-        const stat = ctx.vfs.stat(resolved);
-        if (stat.ok) {
-          outputs.push(longFormat ? formatLongEntry(stat.value, humanReadable, colorize) : stat.value.name);
-        }
-        continue;
-      }
-
       const result = ctx.vfs.readDirectory(resolved);
 
       if (!result.ok) {
-        return { output: '', exitCode: 2, error: result.error };
+        errors.push(result.error);
+        continue;
       }
 
       let entries = result.value;
@@ -187,7 +197,7 @@ export const lsCommand: ShellCommand = {
       }
     }
 
-    return { output: outputs.join('\n'), exitCode: 0 };
+    return { output: outputs.join('\n'), ...mitFehlern(errors, 2) };
   },
 
   getCompletions(partial: string, ctx: CompletionContext): Completion[] {
@@ -323,7 +333,43 @@ export const treeCommand: ShellCommand = {
   },
 };
 
+/** Letzter Teil und Ordner eines Pfads, rein am Text wie die echten Werkzeuge. */
+const teilePfad = (pfad: string): { ordner: string; name: string } => {
+  const ohne = pfad.replace(/\/+$/, '');
+  if (!ohne) return pfad ? { ordner: '/', name: '/' } : { ordner: '.', name: '' };
+  const i = ohne.lastIndexOf('/');
+  return { ordner: i < 0 ? '.' : ohne.slice(0, i).replace(/\/+$/, '') || '/', name: ohne.slice(i + 1) };
+};
+
+export const basenameCommand: ShellCommand = {
+  name: 'basename',
+  description: 'Strip directory and suffix from file names',
+  usage: 'basename NAME [SUFFIX]',
+
+  execute(args: ParsedArgs): CommandResult {
+    const [pfad, endung = '', zuViel] = args.positional;
+    if (pfad === undefined) return { output: '', exitCode: 1, error: 'basename: missing operand' };
+    if (zuViel !== undefined) return { output: '', exitCode: 1, error: `basename: extra operand '${zuViel}'` };
+    const { name } = teilePfad(pfad);
+    const kurz = endung && name !== endung && name.endsWith(endung) ? name.slice(0, -endung.length) : name;
+    return { output: kurz || '\n', exitCode: 0 };
+  },
+};
+
+export const dirnameCommand: ShellCommand = {
+  name: 'dirname',
+  description: 'Strip the last component from file names',
+  usage: 'dirname NAME...',
+
+  execute(args: ParsedArgs): CommandResult {
+    if (args.positional.length === 0) return { output: '', exitCode: 1, error: 'dirname: missing operand' };
+    return { output: args.positional.map(p => teilePfad(p).ordner).join('\n'), exitCode: 0 };
+  },
+};
+
 export const navigationCommands: ShellCommand[] = [
+  basenameCommand,
+  dirnameCommand,
   pwdCommand,
   cdCommand,
   lsCommand,

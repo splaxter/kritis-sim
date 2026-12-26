@@ -40,7 +40,7 @@ export const helpCommand: ShellCommand = {
 Diese Shell-Befehle sind intern definiert. Tippen Sie \`help' um diese Liste zu sehen.
 
 Verfügbare Befehle:
-  Navigation:     cd, pwd, ls, tree
+  Navigation:     cd, pwd, ls, tree, basename, dirname
   Dateien:        cat, head, tail, less, touch, mkdir, rm, cp, mv, chmod
   Suche:          grep, find, xargs
   Text:           echo, sort, uniq, cut, wc, sed, awk, tr, nl, tac, rev, seq
