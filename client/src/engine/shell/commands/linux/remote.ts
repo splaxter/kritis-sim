@@ -4,6 +4,7 @@
 import { ShellCommand, ParsedArgs, ExecutionContext, CommandResult, VirtualFilesystemInterface } from '../../types';
 import { HostState } from '../../hosts';
 import { attemptSsh, homeDir } from '../../sshAuth';
+import { darfSchreiben } from '../../rechte';
 
 const LAST_LOGIN = 'Last login: Thu Jul 17 08:12:03 2026 from 10.0.10.5';
 
@@ -364,6 +365,7 @@ export const sshCopyIdCommand: ShellCommand = {
       }
       tvfs.writeFile(akPath, [...lines, key.line].join('\n') + '\n');
       tvfs.chmod(akPath, '644');
+      tvfs.chown(sshDir, targetUser, targetUser, true);
       return {
         output: [
           'Number of key(s) added: 1',
@@ -495,7 +497,13 @@ export const scpCommand: ShellCommand = {
       const name = ctx.vfs.basename(srcPath);
       const dest = resolveDestination(tvfs, remoteAbs(dstRemote!.path), dstRemote!.path || remoteAbs(''), name);
       if (!dest.ok) return { output: '', exitCode: 1, error: dest.error };
+      const wer = dstRemote!.user;
+      if (!darfSchreiben(tvfs, dest.path, wer)) {
+        return { output: '', exitCode: 1, error: `scp: ${dstRemote!.path || name}: Permission denied` };
+      }
+      const neu = !tvfs.exists(dest.path);
       const write = tvfs.writeFile(dest.path, read.value);
+      if (neu && write.ok) tvfs.chown(dest.path, wer, wer);
       if (!write.ok) return { output: '', exitCode: 1, error: `scp: ${dstRemote!.path}: ${write.error}` };
       return { output: progressLine(name, read.value.length), exitCode: 0 };
     };

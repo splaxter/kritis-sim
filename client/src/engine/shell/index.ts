@@ -16,6 +16,7 @@ export * from './unitControl';
 export * from './stateGoals';
 export * from './feedback';
 export * from './netzwerk';
+export * from './rechte';
 
 import {
   TerminalHostSpec, TerminalSolution, TerminalServiceSpec,
@@ -30,6 +31,7 @@ import { allLinuxCommands } from './commands/linux';
 import { allPowerShellCommands } from './commands/powershell';
 import { VFSTemplate, applyTemplate, resolveTemplateIds } from './templates';
 import { VFSNode } from './types';
+import { verteileBesitz } from './rechte';
 import { seedVfsFromScenario } from './scenarioSeed';
 
 export interface CreateShellOptions {
@@ -116,6 +118,7 @@ export function createShellFromContext(context: {
   vfsOverlay?: {
     files?: { path: string; content: string; mode?: string }[];
     directories?: string[];
+    owners?: Record<string, string>;
   };
   env?: Record<string, string>;
   templates?: VFSTemplate[];
@@ -189,6 +192,15 @@ export function createShellFromContext(context: {
     hints: context.hints,
     taskText: context.taskText,
   });
+
+  // Erst jetzt steht alles da: Besitzer verteilen.
+  if (shellType === 'bash') {
+    verteileBesitz(vfs, {
+      spieler: context.username,
+      arbeitsordner: vfs.getCurrentPath(),
+      owners: context.vfsOverlay?.owners,
+    });
+  }
 
   // Seed custom services/journal/firewall onto the primary host AFTER the VFS
   // overlay is in place (unit files must exist when snapshotted).

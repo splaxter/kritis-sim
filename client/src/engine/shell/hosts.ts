@@ -9,6 +9,7 @@ import {
 } from '@kritis/shared';
 import { VirtualFilesystemInterface } from './types';
 import { createLinuxFilesystem } from './VirtualFilesystem';
+import { verteileBesitz } from './rechte';
 import { resolveTemplateIds, applyTemplate } from './templates';
 import { NftState, emptyNftState, seedNftState } from './nftables';
 
@@ -338,6 +339,13 @@ export function createHostState(spec: TerminalHostSpec, opts?: { user?: string }
     if (file.mode) vfs.chmod(file.path, file.mode);
   }
 
+  const accounts = (spec.accounts ?? [{ name: 'root' }, { name: 'admin' }]).map(a => ({ ...a }));
+  // Wer sich anmelden kann, hat ein Zuhause.
+  for (const { name } of accounts) {
+    if (name !== 'root') vfs.addDirectory(`/home/${name}`);
+  }
+  verteileBesitz(vfs, { owners: spec.vfsOverlay?.owners });
+
   const services: SystemdUnitState[] = DEFAULT_UNITS.map(u => ({ ...u }));
   applyServiceSpecs(vfs, services, spec.services ?? []);
 
@@ -355,7 +363,7 @@ export function createHostState(spec: TerminalHostSpec, opts?: { user?: string }
       rules: (spec.firewall?.rules ?? []).map(r => ({ ...r })),
     },
     nft: spec.nft ? seedNftState(spec.nft) : emptyNftState(),
-    accounts: (spec.accounts ?? [{ name: 'root' }, { name: 'admin' }]).map(a => ({ ...a })),
+    accounts,
     listeners: sockelsAusDiensten(services, cloneListeners(spec.listeners ?? DEFAULT_LISTENERS)),
     connections: cloneConnections(spec.connections ?? DEFAULT_CONNECTIONS),
     processes: seedProcesses(spec.processes ?? DEFAULT_PROCESSES, vfs.getUser()),

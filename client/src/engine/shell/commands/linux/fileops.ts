@@ -3,6 +3,7 @@
  * cat, head, tail, less, wc, touch, mkdir, rm, cp, mv, chmod
  */
 
+import { grund } from '../../rechte';
 import { lesefehler, mitFehlern } from './lesefehler';
 import { ShellCommand, ParsedArgs, ExecutionContext, CommandResult, Completion, CompletionContext } from '../../types';
 import { zeilenVon } from '../../quoting';
@@ -330,7 +331,7 @@ export const touchCommand: ShellCommand = {
       if (!ctx.vfs.exists(file)) {
         const result = ctx.vfs.writeFile(file, '');
         if (!result.ok) {
-          return { output: '', exitCode: 1, error: result.error };
+          return { output: '', exitCode: 1, error: `touch: cannot touch '${file}': ${grund(result.error)}` };
         }
       }
       // If file exists, we would update timestamp (simplified here)
@@ -411,10 +412,8 @@ export const rmCommand: ShellCommand = {
 
       const result = ctx.vfs.remove(file, recursive);
       if (!result.ok) {
-        if (!force) {
-          return { output: '', exitCode: 1, error: result.error };
-        }
-        continue;
+        // -f verschweigt nur Fehlendes, kein fehlendes Recht.
+        return { output: outputs.join('\n'), exitCode: 1, error: result.error };
       }
 
       if (verbose) {

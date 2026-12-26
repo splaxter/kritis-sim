@@ -212,7 +212,8 @@ function formatPermissions(node: VFSNode): string {
   const format = (perm: { read: boolean; write: boolean; execute: boolean }) =>
     (perm.read ? 'r' : '-') + (perm.write ? 'w' : '-') + (perm.execute ? 'x' : '-');
 
-  return typeChar + format(p.owner) + format(p.group) + format(p.other);
+  const text = typeChar + format(p.owner) + format(p.group) + format(p.other);
+  return p.sticky ? text.slice(0, -1) + (p.other.execute ? 't' : 'T') : text;
 }
 
 function formatSize(size: number, humanReadable: boolean): string {

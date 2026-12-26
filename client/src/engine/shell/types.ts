@@ -12,6 +12,8 @@ export interface VFSPermissions {
   owner: { read: boolean; write: boolean; execute: boolean };
   group: { read: boolean; write: boolean; execute: boolean };
   other: { read: boolean; write: boolean; execute: boolean };
+  /** Wie bei /tmp: Jeder darf anlegen, aber nur Eigenes loeschen. */
+  sticky?: boolean;
 }
 
 export interface VFSNode {

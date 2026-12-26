@@ -539,15 +539,18 @@ export const crontabCommand: ShellCommand = {
     if (!read.ok) {
       return { output: '', exitCode: 1, error: `crontab: ${file}: No such file or directory` };
     }
-    if (!ctx.vfs.isDirectory('/var/spool/cron/crontabs')) {
-      ctx.vfs.mkdir('/var/spool/cron/crontabs', true);
+    // crontab laeuft mit eigenen Rechten: Der Ordner gehoert root, die Datei dem Nutzer.
+    const vfs = ctx.host?.vfs ?? ctx.vfs;
+    if (!vfs.isDirectory('/var/spool/cron/crontabs')) {
+      vfs.mkdir('/var/spool/cron/crontabs', true);
     }
-    const write = ctx.vfs.writeFile(spool, read.value);
+    const write = vfs.writeFile(spool, read.value);
     if (!write.ok) {
       return { output: '', exitCode: 1, error: `crontab: ${write.error}` };
     }
     // Spool files are private — makes the root gate on -u real.
-    ctx.vfs.chmod(spool, '600');
+    vfs.chmod(spool, '600');
+    vfs.chown(spool, user, user);
     return { output: '', exitCode: 0 };
   },
 };

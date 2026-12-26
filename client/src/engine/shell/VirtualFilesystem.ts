@@ -43,7 +43,7 @@ export class VirtualFilesystem implements VirtualFilesystemInterface {
   } = {}) {
     this.shellType = options.shellType || 'bash';
     this.currentUser = options.user || 'admin';
-    this.currentGroup = options.group || 'admin';
+    this.currentGroup = options.group || this.currentUser;
     this.homeDirectory = options.home || (this.shellType === 'bash' ? `/home/${this.currentUser}` : `C:\\Users\\${this.currentUser}`);
     this.currentPath = this.homeDirectory;
     this.env = {
@@ -95,6 +95,7 @@ export class VirtualFilesystem implements VirtualFilesystemInterface {
 
   setUser(user: string): void {
     this.currentUser = user;
+    this.currentGroup = user;
   }
 
   getEnv(key: string): string | undefined {
@@ -305,9 +306,10 @@ export class VirtualFilesystem implements VirtualFilesystemInterface {
     const node: VFSNode = {
       name,
       type: 'file',
-      permissions: { ...DEFAULT_PERMISSIONS },
-      owner: this.currentUser,
-      group: this.currentGroup,
+      // Ueberschreiben aendert den Inhalt, nicht Besitzer und Rechte.
+      permissions: { ...(existing?.permissions ?? DEFAULT_PERMISSIONS) },
+      owner: existing?.owner ?? this.currentUser,
+      group: existing?.group ?? this.currentGroup,
       size: content.length,
       created: existing?.created || new Date(),
       modified: new Date(),
@@ -407,6 +409,11 @@ export class VirtualFilesystem implements VirtualFilesystemInterface {
   }
 
   copy(src: string, dest: string, recursive: boolean = false): Result<void> {
+    return this.transfer(src, dest, recursive, false);
+  }
+
+  /** Eine Kopie gehoert dem, der kopiert; Verschobenes behaelt seinen Besitzer. */
+  private transfer(src: string, dest: string, recursive: boolean, keepOwner: boolean): Result<void> {
     const srcNode = this.getNode(src);
 
     if (!srcNode) {
@@ -421,6 +428,7 @@ export class VirtualFilesystem implements VirtualFilesystemInterface {
       const clone: VFSNode = {
         ...node,
         name: newName || node.name,
+        ...(keepOwner ? {} : { owner: this.currentUser, group: this.currentGroup }),
         created: new Date(),
         modified: new Date(),
       };
@@ -435,12 +443,21 @@ export class VirtualFilesystem implements VirtualFilesystemInterface {
       return clone;
     };
 
+    // `cp` in eine vorhandene Datei aendert nur deren Inhalt.
+    const behalteZiel = (clone: VFSNode, vorhanden?: VFSNode) => {
+      if (keepOwner || vorhanden?.type !== 'file' || clone.type !== 'file') return;
+      clone.owner = vorhanden.owner;
+      clone.group = vorhanden.group;
+      clone.permissions = vorhanden.permissions;
+    };
+
     const destResolved = this.resolvePath(dest);
     const destNode = this.getNode(dest);
 
     if (destNode?.type === 'directory') {
       // Copy into directory
       const clone = cloneNode(srcNode);
+      behalteZiel(clone, destNode.children?.get(clone.name));
       destNode.children?.set(clone.name, clone);
     } else {
       // Copy with new name
@@ -449,6 +466,7 @@ export class VirtualFilesystem implements VirtualFilesystemInterface {
         return err(`cp: cannot create '${dest}': No such file or directory`);
       }
       const clone = cloneNode(srcNode, parentInfo.name);
+      behalteZiel(clone, destNode ?? undefined);
       parentInfo.parent.children?.set(parentInfo.name, clone);
     }
 
@@ -456,7 +474,7 @@ export class VirtualFilesystem implements VirtualFilesystemInterface {
   }
 
   move(src: string, dest: string): Result<void> {
-    const copyResult = this.copy(src, dest, true);
+    const copyResult = this.transfer(src, dest, true, true);
     if (!copyResult.ok) return copyResult;
     return this.remove(src, true);
   }

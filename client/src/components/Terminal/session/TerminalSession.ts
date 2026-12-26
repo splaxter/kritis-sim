@@ -632,6 +632,8 @@ export class TerminalSession {
         out.push({ type: 'writeLine', text: '\x1b[33m💡 Tipp: Tippe "help" für eine Liste verfügbarer Befehle.\x1b[0m' });
       } else if (error.includes('No such file') || error.includes('cannot find')) {
         out.push({ type: 'writeLine', text: '\x1b[33m💡 Tipp: Nutze "ls" um zu sehen, welche Dateien und Ordner existieren.\x1b[0m' });
+      } else if (/^bash: (?!cd:).*: Permission denied$/m.test(error)) {
+        out.push({ type: 'writeLine', text: '\x1b[33m💡 Tipp: Das Umlenken mit > läuft mit deinen Rechten, auch hinter sudo. So geht es: BEFEHL | sudo tee DATEI (anhängen: sudo tee -a).\x1b[0m' });
       } else if (error.includes('Permission denied')) {
         out.push({ type: 'writeLine', text: '\x1b[33m💡 Tipp: Du hast keine Berechtigung für diese Aktion. Vielleicht mit "sudo"?\x1b[0m' });
       } else if (error.includes('not a directory')) {
