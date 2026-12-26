@@ -7,6 +7,7 @@ import { ShellCommand } from '../../types';
 import { navigationCommands } from './navigation';
 import { fileOpsCommands } from './fileops';
 import { textProcCommands } from './textproc';
+import { xargsCommand, seqCommand } from './xargs';
 import { diffCommand } from './diffCmd';
 import { systemCommands } from './system';
 import { journalCommands } from './journal';
@@ -23,6 +24,8 @@ export const allLinuxCommands: ShellCommand[] = [
   ...navigationCommands,
   ...fileOpsCommands,
   ...textProcCommands,
+  xargsCommand,
+  seqCommand,
   diffCommand,
   ...systemCommands,
   ...journalCommands,

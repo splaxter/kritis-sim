@@ -19,7 +19,10 @@ import {
 } from './types';
 import { HostState, wrapVfsAsHost } from './hosts';
 import { NetState, emptyNetState } from './netzwerk';
-import { alsText, freieZeichen, klammerEnde, rechne } from './quoting';
+import {
+  alsText, bloecke, freieZeichen, klammerEnde, leseFor, loeseKlammern, mitUmbruch,
+  ohneLetztenUmbruch, rechne, trennzeichen, type ForSchleife,
+} from './quoting';
 
 /**
  * Canonical algo names for hash records: command names ('sha256sum') and
@@ -154,6 +157,8 @@ export class ShellEngine implements ShellEngineInterface {
 
   /** >0, solange `$(…)` laeuft: keine Terminalausgabe, Stroeme getrennt. */
   private captureDepth = 0;
+  /** >0, solange eine Schleife laeuft, deren Stroeme verschiedene Ziele haben. */
+  private getrennt = 0;
   private expansionErrors: string[] = [];
 
   constructor(
@@ -391,9 +396,11 @@ export class ShellEngine implements ShellEngineInterface {
     const segments = this.splitChain(input);
 
     let lastResult: CommandResult = { output: '', exitCode: 0 };
-    const outputs: string[] = [];
+    let text = '';
     // Inside `$(…)` stderr must not end up in the captured text.
     const errors: string[] = [];
+    const errorsApart = this.captureDepth > 0 || this.getrennt > 0;
+    let clearScreen = false;
     let executedAny = false;
     // Forwarded stdin (from a sudo wrapper) feeds only the FIRST segment.
     let pendingInitialStdin = initialStdin;
@@ -412,11 +419,14 @@ export class ShellEngine implements ShellEngineInterface {
       lastResult = this.executePipeline(cmd, pendingInitialStdin);
       pendingInitialStdin = undefined;
       executedAny = true;
-      if (lastResult.output) {
-        outputs.push(lastResult.output);
+      if (lastResult.clearScreen) {
+        clearScreen = true;
+        text = '';
       }
+      text += lastResult.offen ? lastResult.output : mitUmbruch(lastResult.output);
       if (lastResult.error) {
-        (this.captureDepth > 0 ? errors : outputs).push(lastResult.error);
+        if (errorsApart) errors.push(lastResult.error);
+        else text = mitUmbruch(text) + mitUmbruch(lastResult.error);
       }
       // A command awaiting input aborts the remaining chain segments —
       // deviation from bash, but keeps hasPendingInput() ⟺ result.pendingInput.
@@ -432,11 +442,17 @@ export class ShellEngine implements ShellEngineInterface {
     }
 
     return {
-      output: outputs.join('\n'),
+      ...this.alsAusgabe(text),
+      ...(clearScreen ? { clearScreen } : {}),
       ...(errors.length > 0 ? { error: errors.join('\n') } : {}),
       exitCode: lastResult.exitCode,
       ...(lastResult.pendingInput ? { pendingInput: lastResult.pendingInput } : {}),
     };
+  }
+
+  /** Exakten Text in die Schreibweise von CommandResult bringen. */
+  private alsAusgabe(text: string): Pick<CommandResult, 'output' | 'offen'> {
+    return { output: ohneLetztenUmbruch(text), ...(text && !text.endsWith('\n') ? { offen: true } : {}) };
   }
 
   private executePipeline(input: string, initialStdin?: string): CommandResult {
@@ -539,7 +555,13 @@ export class ShellEngine implements ShellEngineInterface {
       return { output: '', exitCode: 0 };
     }
 
-    const cmdString = this.expandEnvVars(rawCommand);
+    const block = bash ? this.leseBlock(rawCommand) : null;
+    if (block && 'fehler' in block) {
+      return { output: '', exitCode: 2, error: `bash: ${block.fehler}` };
+    }
+
+    // A loop expands its words and its body itself, once per round.
+    const cmdString = block ? rawCommand : this.expandEnvVars(bash ? this.klammern(rawCommand) : rawCommand);
     let stdin = pipedStdin;
 
     // Where stdout and stderr end up. Order matters, as in bash:
@@ -602,6 +624,8 @@ export class ShellEngine implements ShellEngineInterface {
       // `> datei` alone, or a line that expands to nothing, runs no command.
       result = bash && cmdString === ''
         ? { output: '', exitCode: 0 }
+        : block
+        ? this.runFor(block, stdin, isTty, out.art !== 'out' || err.art !== 'err')
         : this.executeCommand(parsed.command, parsed, stdin, isTty);
     } finally {
       // Only the redirect-owning stage collects and restores; an inheriting
@@ -624,7 +648,9 @@ export class ShellEngine implements ShellEngineInterface {
       return text;
     };
     for (const d of dateien) {
-      const content = this.ensureTrailingNewline(sammle(s => s === d));
+      // `echo -n x > f` schreibt genau `x`.
+      const text = sammle(s => s === d);
+      const content = result.offen && d === out ? text : mitUmbruch(text);
       const write = d.anhaengen ? vfs.appendFile(d.path, content) : vfs.writeFile(d.path, content);
       if (!write.ok) {
         // The redirect FAILED — pending hash records are discarded: no list
@@ -638,7 +664,73 @@ export class ShellEngine implements ShellEngineInterface {
       output: sammle(s => s.art === 'out'),
       exitCode: result.exitCode,
       error: sammle(s => s.art === 'err') || undefined,
+      ...(result.offen && out.art === 'out' ? { offen: true } : {}),
+      ...(result.clearScreen && out.art === 'out' ? { clearScreen: true } : {}),
       ...(result.pendingInput && !outFile ? { pendingInput: result.pendingInput } : {}),
+    };
+  }
+
+  private klammern(text: string): string {
+    try {
+      return loeseKlammern(text);
+    } catch (e) {
+      throw new ExpansionError((e as Error).message);
+    }
+  }
+
+  /** Ist das eine Schleife? Was nur so aussieht, bekommt EINE klare Meldung statt dreier. */
+  private leseBlock(command: string): ForSchleife | { fehler: string } | null {
+    const wort = command.match(/^[a-z]+(?=\s|$)/)?.[0] ?? '';
+    if (/^(do|done|then|else|elif|fi)$/.test(wort)) {
+      return { fehler: `syntax error near unexpected token \`${wort}'` };
+    }
+    if (!/^(for|while|until|if)$/.test(wort)) return null;
+    const [block] = bloecke(command, freieZeichen(command, true));
+    if (block.offen) return { fehler: 'syntax error: unexpected end of file' };
+    if (wort !== 'for') return { fehler: `\`${wort}' gibt es in diesem Terminal nicht, nur \`for x in …; do …; done'` };
+    const danach = command.slice(block.bis).trim();
+    if (danach) return { fehler: `syntax error near unexpected token \`${danach.split(/\s/)[0]}'` };
+    return leseFor(command);
+  }
+
+  /** `for`: laeuft in derselben Shell, die Variable behaelt danach ihren letzten Wert. */
+  private runFor(schleife: ForSchleife, stdin: string | undefined, isTty: boolean, umgelenkt: boolean): CommandResult {
+    const worte = this.worteVon(this.expandEnvVars(this.klammern(schleife.worte)));
+    const vfs = this.getVfs();
+    const errorsApart = !isTty || umgelenkt || this.captureDepth > 0 || this.getrennt > 0;
+    let text = '';
+    const errors: string[] = [];
+    let last: CommandResult = { output: '', exitCode: 0 };
+    let clearScreen = false;
+    if (!isTty) this.captureDepth++;
+    if (errorsApart) this.getrennt++;
+    try {
+      for (const [runde, wort] of worte.entries()) {
+        this.state.env[schleife.name] = wort;
+        vfs.setEnv(schleife.name, wort);
+        last = this.execute(schleife.rumpf, runde === 0 ? stdin : undefined);
+        if (last.clearScreen) {
+          clearScreen = true;
+          text = '';
+        }
+        text += last.offen ? last.output : mitUmbruch(last.output);
+        if (last.error) {
+          if (errorsApart) errors.push(last.error);
+          else text = mitUmbruch(text) + mitUmbruch(last.error);
+        }
+        // Wie in der Befehlskette: Eine offene Eingabe beendet den Rest.
+        if (last.pendingInput) break;
+      }
+    } finally {
+      if (!isTty) this.captureDepth--;
+      if (errorsApart) this.getrennt--;
+    }
+    return {
+      ...this.alsAusgabe(text),
+      exitCode: last.exitCode,
+      ...(errors.length > 0 ? { error: errors.join('\n') } : {}),
+      ...(clearScreen ? { clearScreen } : {}),
+      ...(last.pendingInput ? { pendingInput: last.pendingInput } : {}),
     };
   }
 
@@ -678,7 +770,16 @@ export class ShellEngine implements ShellEngineInterface {
       isTty,
       termCols: this.termCols,
       commands: this.commands,
-      execute: (input: string, nestedStdin?: string) => this.execute(input, nestedStdin),
+      // `sudo ls | wc -l`: Auch der innere Befehl schreibt dann nicht aufs Terminal.
+      execute: (input: string, nestedStdin?: string) => {
+        if (isTty) return this.execute(input, nestedStdin);
+        this.captureDepth++;
+        try {
+          return this.execute(input, nestedStdin);
+        } finally {
+          this.captureDepth--;
+        }
+      },
       host: this.getCurrentHost(),
       net: this.net,
       resolveHost: (nameOrIp: string) => this.resolveHost(nameOrIp),
@@ -802,7 +903,7 @@ export class ShellEngine implements ShellEngineInterface {
 
   /** Split on free-standing `;`, `&&`, `||`, tagging each segment with the operator before it. */
   private splitChain(input: string): { cmd: string; operator: string }[] {
-    const frei = freieZeichen(input, this.state.type === 'bash');
+    const frei = trennzeichen(input, this.state.type === 'bash');
     const segments: { cmd: string; operator: string }[] = [];
     let start = 0;
     let operator = '';
@@ -827,7 +928,7 @@ export class ShellEngine implements ShellEngineInterface {
 
   /** Split on a free-standing single `|` (`||` is handled upstream). */
   private splitPipes(input: string): string[] {
-    const frei = freieZeichen(input, this.state.type === 'bash');
+    const frei = trennzeichen(input, this.state.type === 'bash');
     const parts: string[] = [];
     let start = 0;
     for (let i = 0; i < input.length; i++) {
@@ -848,7 +949,7 @@ export class ShellEngine implements ShellEngineInterface {
    * therefore still the raw, unexpanded word.
    */
   private parseRedirection(input: string): { command: string; redirects: Redirect[] } {
-    const frei = freieZeichen(input, this.state.type === 'bash');
+    const frei = trennzeichen(input, this.state.type === 'bash');
     const redirects: Redirect[] = [];
     let command = '';
     let i = 0;
@@ -909,11 +1010,6 @@ export class ShellEngine implements ShellEngineInterface {
     return lines.join('\n');
   }
 
-  private ensureTrailingNewline(text: string): string {
-    if (text === '' || text.endsWith('\n')) return text;
-    return text + '\n';
-  }
-
   // ============================================================================
   // Parsing
   // ============================================================================
@@ -934,17 +1030,15 @@ export class ShellEngine implements ShellEngineInterface {
     return name;
   }
 
+  /** Words of an expanded line; unquoted wildcards become paths (from word `ab` on). */
+  private worteVon(input: string, ab = 0): string[] {
+    return this.tokenizeRich(input).flatMap((tok, index) =>
+      index >= ab && !tok.quoted && /[*?]/.test(tok.value) ? this.expandGlob(tok.value) : [tok.value]);
+  }
+
   parseCommand(input: string): ParsedArgs {
-    const richTokens = this.tokenizeRich(input);
-    // Glob-expand unquoted tokens containing wildcards (skip the command name).
-    const tokens: string[] = [];
-    richTokens.forEach((tok, index) => {
-      if (index > 0 && !tok.quoted && /[*?]/.test(tok.value)) {
-        tokens.push(...this.expandGlob(tok.value));
-      } else {
-        tokens.push(tok.value);
-      }
-    });
+    // The command name itself is not glob-expanded.
+    const tokens = this.worteVon(input, 1);
     const command = this.resolveName(tokens[0] || '');
     const positional: string[] = [];
     const flags: Record<string, boolean> = {};
@@ -958,7 +1052,7 @@ export class ShellEngine implements ShellEngineInterface {
     // into a cluster of one-letter flags.
     if (this.state.type === 'powershell') {
       this.parsePowerShellParams(tokens, spec, positional, flags, options);
-      return { command, positional, flags, options, raw: input };
+      return { command, positional, flags, options, raw: input, argv: tokens };
     }
 
     // Only options the target command declares with `takesValue: true` consume
@@ -980,7 +1074,7 @@ export class ShellEngine implements ShellEngineInterface {
         for (const char of tokens[text].slice(1)) flags[char] = true;
         text++;
       }
-      return { command, positional: tokens.slice(text), flags, options, raw: input };
+      return { command, positional: tokens.slice(text), flags, options, raw: input, argv: tokens };
     }
 
     let i = 1;
@@ -1037,6 +1131,7 @@ export class ShellEngine implements ShellEngineInterface {
       flags,
       options,
       raw: input,
+      argv: tokens,
     };
   }
 

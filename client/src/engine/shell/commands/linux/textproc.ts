@@ -4,7 +4,9 @@
  */
 
 import { ShellCommand, ParsedArgs, ExecutionContext, CommandResult, Completion, CompletionContext } from '../../types';
-import { loeseEscapes, zeilenVon } from '../../quoting';
+import { loeseEscapes, mitUmbruch, ohneLetztenUmbruch, zeilenVon } from '../../quoting';
+import { starteProgramm } from './xargs';
+import { laufeSed, leseSed, type SedBefehl } from './sedSkript';
 
 const COLORS = {
   reset: '\x1b[0m',
@@ -263,12 +265,16 @@ export const findCommand: ShellCommand = {
     { short: 'name', description: 'Match file name pattern', takesValue: true },
     { short: 'type', description: 'Match file type (f=file, d=directory)', takesValue: true },
     { short: 'maxdepth', description: 'Maximum depth to search', takesValue: true },
+    { short: 'exec', description: 'Run a command on every match: -exec CMD {} \\;  (or {} + for all at once)' },
+    { short: 'print0', description: 'Separate the paths with NUL, for xargs -0' },
   ],
 
   execute(args: ParsedArgs, ctx: ExecutionContext): CommandResult {
     let namePattern: RegExp | null = null;
     let typeFilter: string | null = null;
     let maxDepth = Infinity;
+    type Aktion = { art: '-print' | '-print0' | 'je' | 'alle'; worte: string[] };
+    const aktionen: Aktion[] = [];
 
     // find's `-name`/`-type` predicates are single-dash LONG words that the
     // generic getopt parser would shred into `-n -a -m -e`. Re-tokenize the
@@ -283,6 +289,7 @@ export const findCommand: ShellCommand = {
         if (ch === '\\' && !quote && k + 1 < args.raw.length) { cur += args.raw[++k]; started = true; continue; }
         if (quote) {
           if (ch === quote) { quote = null; continue; }
+          if (ch === '\\' && quote === '"' && /[$`"\\]/.test(args.raw[k + 1] ?? '')) { cur += args.raw[++k]; continue; }
           cur += ch;
           continue;
         }
@@ -322,6 +329,20 @@ export const findCommand: ShellCommand = {
         typeFilter = posTokens[++i];
       } else if (opt === '-maxdepth' && i + 1 < posTokens.length) {
         maxDepth = parseInt(posTokens[++i], 10);
+      } else if (opt === '-print' || opt === '-print0') {
+        aktionen.push({ art: opt, worte: [] });
+      } else if (opt === '-exec') {
+        const worte: string[] = [];
+        let ende = '';
+        while (!ende && ++i < posTokens.length) {
+          const wort = posTokens[i];
+          if (wort === ';' || (wort === '+' && worte[worte.length - 1] === '{}')) ende = wort;
+          else worte.push(wort);
+        }
+        if (!ende || worte.length === 0) {
+          return { output: '', exitCode: 1, error: "find: missing argument to `-exec'" };
+        }
+        aktionen.push({ art: ende === ';' ? 'je' : 'alle', worte });
       } else if (opt.startsWith('-')) {
         return {
           output: '',
@@ -390,9 +411,40 @@ export const findCommand: ShellCommand = {
       }
     }
 
+    let gescheitert = errors.length > 0;
+    if (aktionen.length === 0) aktionen.push({ art: '-print', worte: [] });
+
+    let text = '';
+    const fuehreAus = (worte: string[]): CommandResult => {
+      const r = starteProgramm('find', worte, ctx);
+      text += r.offen ? r.output : mitUmbruch(r.output);
+      if (r.error) errors.push(r.error);
+      return r;
+    };
+    // Je Treffer der Reihe nach; `-exec … \;` ist zugleich eine Bedingung fuer das Folgende.
+    const gesammelt = new Map<Aktion, string[]>();
+    for (const pfad of results) {
+      for (const aktion of aktionen) {
+        if (aktion.art === '-print') text += `${pfad}\n`;
+        else if (aktion.art === '-print0') text += `${pfad}\0`;
+        else if (aktion.art === 'alle') gesammelt.set(aktion, [...(gesammelt.get(aktion) ?? []), pfad]);
+        else {
+          const r = fuehreAus(aktion.worte.map(w => w.replaceAll('{}', () => pfad)));
+          if (r.pendingInput) return r;
+          if (r.exitCode !== 0) break;
+        }
+      }
+    }
+    for (const [aktion, pfade] of gesammelt) {
+      const r = fuehreAus([...aktion.worte.slice(0, -1), ...pfade]);
+      if (r.pendingInput) return r;
+      if (r.exitCode !== 0) gescheitert = true;
+    }
+
     return {
-      output: results.join('\n'),
-      exitCode: errors.length > 0 ? 1 : 0,
+      output: ohneLetztenUmbruch(text),
+      ...(text && !text.endsWith('\n') ? { offen: true } : {}),
+      exitCode: gescheitert ? 1 : 0,
       error: errors.length > 0 ? errors.join('\n') : undefined,
     };
   },
@@ -679,11 +731,9 @@ export const echoCommand: ShellCommand = {
       output = loeseEscapes(output);
     }
 
-    if (!noNewline) {
-      output += '';
-    }
-
-    return { output, exitCode: 0 };
+    // Ein nacktes `echo` gibt eine leere Zeile aus.
+    if (!noNewline) return { output: output === '' || output.endsWith('\n') ? output + '\n' : output, exitCode: 0 };
+    return { output, exitCode: 0, ...(output && !output.endsWith('\n') ? { offen: true } : {}) };
   },
 };
 
@@ -728,7 +778,7 @@ export const printfCommand: ShellCommand = {
     let output = einmal();
     while (next > 0 && next < values.length) output += einmal();
 
-    return { output, exitCode: 0 };
+    return { output, exitCode: 0, ...(output && !output.endsWith('\n') ? { offen: true } : {}) };
   },
 };
 
@@ -748,16 +798,6 @@ function readInput(args: ParsedArgs, ctx: ExecutionContext, files: string[]): { 
   return { content };
 }
 
-/** Ersatztext: `\\1` und `&` setzen Treffer ein, `$` ist ein normales Zeichen. */
-function sedErsatz(text: string): string {
-  return text.replace(/\\(.)|&|\$/g, (t, z?: string) => {
-    if (t === '&') return '$&';
-    if (t === '$') return '$$';
-    if (/\d/.test(z!)) return z === '0' ? '$&' : `$${z}`;
-    return z === 'n' ? '\n' : z === 't' ? '\t' : z!;
-  });
-}
-
 export const sedCommand: ShellCommand = {
   name: 'sed',
   description: 'Stream editor for filtering and transforming text',
@@ -771,149 +811,70 @@ export const sedCommand: ShellCommand = {
   ],
 
   execute(args: ParsedArgs, ctx: ExecutionContext): CommandResult {
-    const quiet = !!(args.flags['n'] || args.flags['quiet']);
-    const inPlace = !!(args.flags['i'] || args.flags['in-place']);
-
-    // The script can come from -e or from the first positional argument.
-    const scripts: string[] = [];
-    if (args.options['e']) scripts.push(args.options['e']);
-    if (args.options['expression']) scripts.push(args.options['expression']);
-
-    const positional = [...args.positional];
-    if (scripts.length === 0) {
-      const script = positional.shift();
-      if (script === undefined) {
+    // Buendel wie `-ne` und mehrere `-e` gehen nur ueber die Woerter selbst.
+    const skripte: string[] = [];
+    const rest: string[] = [];
+    let quiet = false;
+    let inPlace = false;
+    let erweitert = false;
+    const worte = (args.argv ?? [args.command, ...args.positional]).slice(1);
+    for (let i = 0; i < worte.length; i++) {
+      const wort = worte[i];
+      const lang = wort.match(/^--(quiet|silent|in-place|regexp-extended|expression)(?:=(.*))?$/s);
+      if (lang) {
+        if (lang[1] === 'in-place') inPlace = true;
+        else if (lang[1] === 'regexp-extended') erweitert = true;
+        else if (lang[1] === 'expression') skripte.push(lang[2] ?? worte[++i] ?? '');
+        else quiet = true;
+      } else if (/^-[^-]/.test(wort)) {
+        for (let k = 1; k < wort.length; k++) {
+          const c = wort[k];
+          if (c === 'n') quiet = true;
+          else if (c === 'i') inPlace = true;
+          else if (c === 'E' || c === 'r') erweitert = true;
+          else if (c === 'e') {
+            skripte.push(wort.slice(k + 1) || (worte[++i] ?? ''));
+            break;
+          } else return { output: '', exitCode: 1, error: `sed: invalid option -- '${c}'` };
+        }
+      } else rest.push(wort);
+    }
+    if (skripte.length === 0) {
+      const skript = rest.shift();
+      if (skript === undefined) {
         return { output: '', exitCode: 1, error: 'usage: sed [OPTION]... {script} [input-file]...' };
       }
-      scripts.push(script);
-    }
-    const files = positional;
-
-    // Parse each script fragment into an operation. Multiple `;`-separated
-    // commands within one fragment are supported.
-    type Op =
-      | { kind: 'subst'; re: RegExp; repl: string; global: boolean; print: boolean }
-      | { kind: 'print'; re: RegExp }
-      | { kind: 'deleteRe'; re: RegExp }
-      | { kind: 'deleteLine'; line: number };
-
-    const ops: Op[] = [];
-    const erweitert = !!(args.flags['E'] || args.flags['r']);
-
-    for (const fragment of scripts) {
-      for (const raw of fragment.split(';')) {
-        const cmd = raw.trim();
-        if (!cmd) continue;
-
-        // s/pattern/replacement/flags   (any delimiter after s)
-        const s = cmd.match(/^s(.)(.*)$/);
-        if (cmd.startsWith('s') && s) {
-          const delim = s[1];
-          const rest = s[2];
-          const parts: string[] = [];
-          let buf = '';
-          for (let k = 0; k < rest.length; k++) {
-            if (rest[k] === '\\' && rest[k + 1] === delim) { buf += delim; k++; continue; }
-            if (rest[k] === delim) { parts.push(buf); buf = ''; continue; }
-            buf += rest[k];
-          }
-          parts.push(buf);
-          const [pat, repl, sflags = ''] = parts;
-          try {
-            ops.push({
-              kind: 'subst',
-              re: new RegExp(grundMuster(pat, erweitert), sflags.includes('g') || sflags.includes('i')
-                ? (sflags.includes('g') ? 'g' : '') + (sflags.includes('i') ? 'i' : '')
-                : ''),
-              repl: sedErsatz(repl),
-              global: sflags.includes('g'),
-              print: sflags.includes('p'),
-            });
-          } catch {
-            return { output: '', exitCode: 1, error: `sed: -e expression: unknown regex` };
-          }
-          continue;
-        }
-
-        // /regex/d  or  /regex/p
-        const reCmd = cmd.match(/^\/(.*)\/([dp])$/);
-        if (reCmd) {
-          try {
-            const re = new RegExp(grundMuster(reCmd[1], erweitert));
-            ops.push(reCmd[2] === 'd' ? { kind: 'deleteRe', re } : { kind: 'print', re });
-          } catch {
-            return { output: '', exitCode: 1, error: `sed: -e expression: unknown regex` };
-          }
-          continue;
-        }
-
-        // Nd  (delete line number N)
-        const lineDel = cmd.match(/^(\d+)d$/);
-        if (lineDel) {
-          ops.push({ kind: 'deleteLine', line: parseInt(lineDel[1], 10) });
-          continue;
-        }
-
-        return { output: '', exitCode: 1, error: `sed: -e expression #1, char 1: unknown command: \`${cmd[0]}'` };
-      }
+      skripte.push(skript);
     }
 
-    const runOn = (content: string): string => {
-      const hadTrailing = content.endsWith('\n');
-      const lines = content.split('\n');
-      if (hadTrailing) lines.pop();
-
-      const out: string[] = [];
-      for (let idx = 0; idx < lines.length; idx++) {
-        let line = lines[idx];
-        let deleted = false;
-        let explicitPrint = false;
-
-        for (const op of ops) {
-          if (op.kind === 'subst') {
-            const re = new RegExp(op.re.source, op.re.flags);
-            if (re.test(line)) {
-              line = line.replace(op.global ? re : new RegExp(op.re.source, op.re.flags.replace('g', '')), op.repl);
-              if (op.print) explicitPrint = true;
-            }
-          } else if (op.kind === 'print') {
-            if (op.re.test(line)) explicitPrint = true;
-          } else if (op.kind === 'deleteRe') {
-            if (op.re.test(line)) deleted = true;
-          } else if (op.kind === 'deleteLine') {
-            if (idx + 1 === op.line) deleted = true;
-          }
-        }
-
-        if (deleted) continue;
-        // In -n mode nothing prints unless a `p` flag/command asked for it.
-        if (quiet) {
-          if (explicitPrint) out.push(line);
-        } else {
-          out.push(line);
-          if (explicitPrint) out.push(line); // p on a non-n line prints twice
-        }
+    const befehle: SedBefehl[] = [];
+    for (const [n, skript] of skripte.entries()) {
+      const gelesen = leseSed(skript, m => grundMuster(m, erweitert));
+      if ('fehler' in gelesen) {
+        return { output: '', exitCode: 1, error: `sed: -e expression #${n + 1}, char ${gelesen.stelle}: ${gelesen.fehler}` };
       }
-      return out.join('\n');
-    };
+      befehle.push(...gelesen.befehle);
+    }
 
-    const input = readInput(args, ctx, files);
+    const input = readInput(args, ctx, rest);
     if (input.error) {
       return { output: '', exitCode: 2, error: `sed: can't read ${input.error}` };
     }
 
     // -i writes each file back instead of printing.
-    if (inPlace && files.length > 0) {
-      for (const file of files) {
+    if (inPlace && rest.length > 0) {
+      for (const file of rest) {
         const read = ctx.vfs.readFile(file);
         if (!read.ok) continue;
-        const edited = runOn(read.value.endsWith('\n') ? read.value : read.value + '\n');
-        ctx.vfs.writeFile(file, edited + (edited ? '\n' : ''));
+        const write = ctx.vfs.writeFile(file, laufeSed(befehle, read.value, quiet));
+        if (!write.ok) {
+          return { output: '', exitCode: 4, error: `sed: couldn't open file ${file}: ${write.error}` };
+        }
       }
       return { output: '', exitCode: 0 };
     }
 
-    return { output: runOn(input.content), exitCode: 0 };
+    return { output: ohneLetztenUmbruch(laufeSed(befehle, input.content, quiet)), exitCode: 0 };
   },
 
   getCompletions(partial: string, ctx: CompletionContext): Completion[] {

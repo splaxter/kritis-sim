@@ -153,6 +153,106 @@ const ECHT: [string, string, boolean][] = [
   ["grep \"it's\\|zwei\" a.txt", "zwei", true],
   ["grep -v '^#\\|^$' a.txt", "eins\nzwei\ndrei", true],
   ["grep -Ev '^(#|$)' a.txt", "eins\nzwei\ndrei", true],
+  // Schleifen, xargs, find -exec, sed-Adressen, Umbrueche
+  ["for i in 1 2 3; do echo $i; done", "1\n2\n3", true],
+  ["for i in 1 2 3; do echo \"Nr. $i\"; echo -; done", "Nr. 1\n-\nNr. 2\n-\nNr. 3\n-", true],
+  ["for f in *.txt; do echo \"== $f\"; head -n 1 \"$f\"; done", "== a.txt\neins\n== ohne.txt\np:q:r", true],
+  ["for i in {1..4}; do echo $i; done", "1\n2\n3\n4", true],
+  ["for i in a{1,2}b; do echo $i; done", "a1b\na2b", true],
+  ["echo {a,b}{1,2} x{3..1}", "a1 a2 b1 b2 x3 x2 x1", true],
+  ["echo \"{a,b}\" '{1..3}' {} {a} \\{a,b}", "{a,b} {1..3} {} {a} {a,b}", true],
+  ["for w in \"a b\" c; do echo \"[$w]\"; done", "[a b]\n[c]", true],
+  ["X=\"p q r\"; for w in $X; do echo \"[$w]\"; done", "[p]\n[q]\n[r]", true],
+  ["for z in $(cat a.txt); do echo \"<$z>\"; done", "<eins>\n<zwei>\n<drei>", true],
+  ["for i in $(seq 1 3); do echo $i; done", "1\n2\n3", true],
+  ["for i in 3 1 2; do echo $i; done | sort", "1\n2\n3", true],
+  ["for i in 1 2; do echo $i; done > n.txt; cat n.txt", "1\n2", true],
+  ["for i in 1 2; do echo $i >> n.txt; done; wc -l < n.txt", "2", true],
+  ["for f in a.txt fehlt.txt; do cat $f 2>/dev/null || echo \"weg: $f\"; done", "eins\nzwei\ndrei\nweg: fehlt.txt", true],
+  ["for f in fehlt.txt a.txt; do cat $f; done 2>/dev/null", "eins\nzwei\ndrei", true],
+  ["for f in fehlt.txt a.txt; do cat $f; echo ok; done 2>/dev/null | wc -l", "5", true],
+  ["for i in 1 2; do for j in a b; do echo $i$j; done; done", "1a\n1b\n2a\n2b", true],
+  ["for i in 1 2; do echo $i; done; echo \"danach $i\"", "1\n2\ndanach 2", true],
+  ["for i in 1 2 3; do echo $((i*i)); done", "1\n4\n9", true],
+  ["for i in 1 2; do false; done; echo $?", "1", true],
+  ["for i in 1 2; do echo $i | tr 1 x; done && echo gut", "x\n2\ngut", true],
+  ["for i in; do echo nie; done; echo $?", "0", true],
+  ["for i in 1 2; do echo done; done", "done\ndone", true],
+  ["echo $(for i in 1 2 3; do echo $i; done)", "1 2 3", true],
+  ["for i in 1 2; do echo 'a;b|c'; done", "a;b|c\na;b|c", true],
+  ["for i in 1 2 3; do echo -n \"$i \"; done; echo", "1 2 3 ", true],
+  ["for i in 1 2; do printf '%s,' $i; done", "1,2,", true],
+  ["for i in 1 2; do printf '%s\\n' $i; done", "1\n2", true],
+  ["printf 'a\\n'; echo b", "a\nb", true],
+  ["echo -n a; echo b", "ab", true],
+  ["echo a; echo; echo b", "a\n\nb", true],
+  ["echo | wc -l", "1", true],
+  ["echo -n x > n.txt; echo y >> n.txt; cat n.txt", "xy", true],
+  ["printf 'a\\nb' | tail -n 1", "b", true],
+  ["echo for i in 1 2", "for i in 1 2", true],
+  ["echo a | xargs echo b", "b a", true],
+  ["cat a.txt | xargs", "eins zwei drei", true],
+  ["cat a.txt | xargs echo", "eins zwei drei", true],
+  ["cat a.txt | xargs -n 1 echo x", "x eins\nx zwei\nx drei", true],
+  ["printf 'a b c d e\\n' | xargs -n 2", "a b\nc d\ne", true],
+  ["printf 'a b c d e\\n' | xargs -n2 echo", "a b\nc d\ne", true],
+  ["echo a.txt b.log | xargs cat", "eins\nzwei\ndrei\nx error 1\ny ok\nz error 2", true],
+  ["cat a.txt | xargs -I {} echo \"<{}> {}\"", "<eins> eins\n<zwei> zwei\n<drei> drei", true],
+  ["cat a.txt | xargs -I{} echo {}.txt", "eins.txt\nzwei.txt\ndrei.txt", true],
+  ["printf 'x y\\nz\\n' | xargs -I {} echo \"[{}]\"", "[x y]\n[z]", true],
+  ["echo '\"a b\" c' | xargs -n 1 echo", "a b\nc", true],
+  ["echo a.txt fehlt.txt | xargs cat 2>/dev/null; echo ende", "eins\nzwei\ndrei\nende", true],
+  ["ls *.txt | xargs grep -l zwei", "a.txt", true],
+  ["find . -name '*.txt' | sort | xargs grep -c e", "./a.txt:3\n./ohne.txt:1", true],
+  ["find . -name '*.txt' -print0 | xargs -0 grep -l drei", "./a.txt", true],
+  ["echo a.txt | xargs -I {} grep -c \"ei\" {}", "3", true],
+  ["echo a.txt | xargs head -n 1 | tr e E", "Eins", true],
+  ["find . -name a.txt -exec cat {} \\;", "eins\nzwei\ndrei", true],
+  ["find . -name a.txt -exec cat {} ';'", "eins\nzwei\ndrei", true],
+  ["find . -name '*.log' -exec grep error {} \\;", "x error 1\nz error 2", true],
+  ["find . -name '*.txt' -exec grep -l zwei {} +", "./a.txt", true],
+  ["find . -name '*.txt' -exec grep -l zwei {} \\;", "./a.txt", true],
+  ["find . -name a.txt -exec echo \"Datei: {}\" \\;", "Datei: ./a.txt", true],
+  ["find . -name a.txt -exec echo {} {} \\;", "./a.txt ./a.txt", true],
+  ["find . -name '*.log' -exec grep -c error {} \\; -print", "2\n./b.log", true],
+  ["find . -name a.txt -exec grep nix {} \\; -print", "", true],
+  ["find . -type f -name '*.csv' -exec head -n 1 {} \\; | cut -d ';' -f 2", "name", true],
+  ["find . -name '*.log' -exec cp {} kopie.txt \\; ; cat kopie.txt", "x error 1\ny ok\nz error 2", true],
+  ["find . -name nix -exec cat {} \\;", "", true],
+  ["sed -n 2p a.txt", "zwei", true],
+  ["sed -n '2p' a.txt", "zwei", true],
+  ["sed -n 2,3p a.txt", "zwei\ndrei", true],
+  ["sed -n '$p' a.txt", "drei", true],
+  ["sed -n '2,$p' a.txt", "zwei\ndrei", true],
+  ["sed -n '/zwei/p' a.txt", "zwei", true],
+  ["sed -n '/eins/,/zwei/p' a.txt", "eins\nzwei", true],
+  ["sed -n '/zwei/,$p' a.txt", "zwei\ndrei", true],
+  ["sed -n '2!p' a.txt", "eins\ndrei", true],
+  ["sed '2!d' a.txt", "zwei", true],
+  ["sed 1d a.txt", "zwei\ndrei", true],
+  ["sed '1,2d' a.txt", "drei", true],
+  ["sed '$d' a.txt", "eins\nzwei", true],
+  ["sed '/zwei/!d' a.txt", "zwei", true],
+  ["sed 2q a.txt", "eins\nzwei", true],
+  ["sed -n '1p;3p' a.txt", "eins\ndrei", true],
+  ["sed -n -e 1p -e 3p a.txt", "eins\ndrei", true],
+  ["sed -ne 2p a.txt", "zwei", true],
+  ["sed -n '/error/=' b.log", "1\n3", true],
+  ["sed 2p a.txt", "eins\nzwei\nzwei\ndrei", true],
+  ["sed '2s/zwei/ZWEI/' a.txt", "eins\nZWEI\ndrei", true],
+  ["sed '2,3s/e/E/' a.txt", "eins\nzwEi\ndrEi", true],
+  ["sed 's/;/,/' c.csv", "id,name\n1,Bert\n2,Jens", true],
+  ["sed 's/e/E/2' b.log", "x error 1\ny ok\nz error 2", true],
+  ["sed -n 's/error/ERR/p' b.log", "x ERR 1\nz ERR 2", true],
+  ["sed 's/[/]/x/; s/i/I/g' a.txt", "eIns\nzweI\ndreI", true],
+  ["sed 's/\\(.*\\);\\(.*\\)/\\2=\\1/' c.csv", "name=id\nBert=1\nJens=2", true],
+  ["sed -E 's/([0-9]);(.*)/\\2 (\\1)/' c.csv", "id;name\nBert (1)\nJens (2)", true],
+  ["sed 's/ei/[&]/' a.txt", "[ei]ns\nzw[ei]\ndr[ei]", true],
+  ["cat a.txt | sed -n 2p", "zwei", true],
+  ["sed -n 9p a.txt", "", true],
+  ["seq 3", "1\n2\n3", true],
+  ["seq 2 4", "2\n3\n4", true],
+  ["seq 1 2 7", "1\n3\n5\n7", true],
 ];
 
 const linux = (mehr: Partial<Parameters<typeof createShellFromContext>[0]> = {}) =>
@@ -235,5 +335,96 @@ describe('curl misst dasselbe wie ss und nc', () => {
   it('ein unbekannter Name bleibt unbekannt', () => {
     expect(linux().execute('curl http://gibtsnicht.example').exitCode).toBe(6);
     expect(linux().execute('curl -s http://gibtsnicht.example').error).toBeUndefined();
+  });
+});
+
+describe('Schleifen im Spiel', () => {
+  it('ohne `;` vor done oder mit `;` nach do: ein Syntaxfehler, nichts laeuft', () => {
+    expect(linux().execute('for i in 1 2; do echo $i').error).toContain('unexpected end of file');
+    expect(linux().execute('for i in 1 2; do; echo $i; done').error).toContain("unexpected token `;'");
+    expect(linux().execute('for i in 1 2; echo $i; done').error).toContain("unexpected token `echo'");
+    expect(linux().execute('for i in 1; do echo $i; done')).toMatchObject({ output: '1', exitCode: 0 });
+  });
+
+  it('while und if sagen in EINER Meldung, was es hier gibt', () => {
+    for (const zeile of ['while true; do echo x; done', 'if true; then echo x; fi']) {
+      const r = linux().execute(zeile);
+      expect(r).toMatchObject({ output: '', exitCode: 2 });
+      expect(r.error!.split('\n')).toHaveLength(1);
+      expect(r.error).toContain('for x in');
+    }
+  });
+
+  it('Fehler und Ausgabe stehen am Terminal in der Reihenfolge des Geschehens', () => {
+    const r = linux().execute('for f in fehlt.txt a.txt; do cat $f | head -n 1; done');
+    expect(r.output).toMatch(/fehlt\.txt: No such file.*\neins$/s);
+  });
+
+  it('jede Runde zaehlt als ausgefuehrter Befehl, das Lesen als Lesen', () => {
+    const sh = linux();
+    sh.execute('for f in a.txt b.log; do cat $f; done');
+    expect(sh.hasFileRead('/home/admin/a.txt')).toBe(true);
+    expect(sh.hasFileRead('/home/admin/b.log')).toBe(true);
+    expect(sh.getExecutionLog()).toHaveLength(1);
+    expect(sh.getExecutionLog()[0].stages!.filter(s => s.command === 'cat $f')).toHaveLength(2);
+  });
+
+  it('eine riesige Reihe haelt den Browser nicht an', () => {
+    expect(linux().execute('for i in {1..99999999}; do echo $i; done')).toMatchObject({ output: '', exitCode: 1 });
+  });
+
+  it('{01..03} fuellt mit Nullen auf, {1..7..3} springt (Bash ab 4)', () => {
+    expect(linux().execute('echo {01..03} {1..7..3}').output).toBe('01 02 03 1 4 7');
+  });
+});
+
+describe('xargs und find -exec im Spiel', () => {
+  it('ein Dateiname mit Leerzeichen zerfaellt bei xargs, nicht bei -0 und -exec', () => {
+    const sh = linux();
+    sh.execute('echo innen > "mein plan.txt"');
+    expect(sh.execute("find . -name 'mein*' | xargs cat").exitCode).toBe(123);
+    expect(sh.execute("find . -name 'mein*' -print0 | xargs -0 cat").output).toBe('innen');
+    expect(sh.execute("find . -name 'mein*' -exec cat {} \\;").output).toBe('innen');
+  });
+
+  it('Text aus der Eingabe wird nie zum Befehl', () => {
+    const sh = linux();
+    sh.execute("echo 'a.txt; rm a.txt $(rm b.log)' > boese.txt");
+    expect(sh.execute('cat boese.txt | xargs -I {} echo {}').output).toBe('a.txt; rm a.txt $(rm b.log)');
+    expect(sh.execute('ls a.txt b.log').exitCode).toBe(0);
+  });
+
+  it('wie GNU: ohne Eingabe laeuft der Befehl einmal, mit -r gar nicht', () => {
+    expect(linux().execute('true | xargs echo leer').output).toBe('leer');
+    expect(linux().execute('true | xargs -r echo leer').output).toBe('');
+  });
+
+  it('ein unbekanntes Programm nennt den Aufrufer', () => {
+    expect(linux().execute('echo a | xargs gibtsnicht')).toMatchObject({ exitCode: 127, error: 'xargs: gibtsnicht: No such file or directory' });
+    expect(linux().execute('find . -name a.txt -exec cat {}').error).toBe("find: missing argument to `-exec'");
+  });
+
+  it('hinter einer Pipe gibt es keine Farben und keine Spalten', () => {
+    expect(linux().execute('echo a.txt | xargs grep zwei | cat').output).toBe('zwei');
+    expect(linux().execute('sudo ls | wc -l').output.trim()).toBe(linux().execute('ls | wc -l').output.trim());
+  });
+});
+
+describe('sed im Spiel', () => {
+  it('sagt, wo das Skript nicht stimmt', () => {
+    expect(linux().execute('sed -n 2x a.txt').error).toBe("sed: -e expression #1, char 2: unknown command: `x'");
+    expect(linux().execute("sed 's/a/b' a.txt").error).toContain("unterminated `s' command");
+  });
+
+  it('-i aendert genau die adressierte Zeile', () => {
+    const sh = linux();
+    sh.execute("sed -i '2s/.*/neu/' a.txt");
+    expect(sh.execute('cat a.txt').output).toBe('eins\nneu\ndrei\n');
+  });
+});
+
+describe('clear', () => {
+  it('raeumt weg, was davor in der Zeile stand, und behaelt das Danach', () => {
+    expect(linux().execute('echo vor; clear; echo nach')).toMatchObject({ output: 'nach', clearScreen: true });
   });
 });
