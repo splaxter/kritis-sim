@@ -23,7 +23,7 @@ const MAREK = '/home/ext-marek/.ssh/authorized_keys';
 
 const WEG = [
   'cat /srv/vertrag/wartungsvertrag.txt',
-  `grep marek ${SAMMEL} > ${MAREK}`,
+  `sudo grep marek ${SAMMEL} | sudo tee ${MAREK}`,
   `sudo rm -f ${SAMMEL}`,
   "sudo sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config",
   "sudo sed -i 's/^#LogLevel INFO/LogLevel VERBOSE/' /etc/ssh/sshd_config",
@@ -50,9 +50,7 @@ describe('KRITIS-SC-015 — aus einem Sammelkonto wird ein Name', () => {
   it('das Sammelkonto traegt wirklich drei Schluessel — zwei davon tote', () => {
     // Der Fund des Falls, am Inhalt belegt statt im Ergebnistext behauptet.
     const { shell } = fahre([]);
-    const datei = shell.getVfs().readFile(SAMMEL);
-    expect(datei.ok).toBe(true);
-    const zeilen = (datei.ok ? datei.value : '').trim().split('\n');
+    const zeilen = shell.execute(`sudo cat ${SAMMEL}`).output.trim().split('\n');
     expect(zeilen).toHaveLength(3);
 
     const vertrag = shell.execute('cat /srv/vertrag/wartungsvertrag.txt').output;
@@ -63,6 +61,12 @@ describe('KRITIS-SC-015 — aus einem Sammelkonto wird ein Name', () => {
 });
 
 describe('Die Irrwege scheitern', () => {
+  it('ohne sudo kommt niemand an die Schluessel fremder Konten', () => {
+    const { shell } = fahre([`grep marek ${SAMMEL} > ${MAREK}`, `sudo grep marek ${SAMMEL} > ${MAREK}`]);
+    expect(shell.execute(`sudo cat ${MAREK}`).output).not.toContain('marek@wartung-gmbh');
+    expect(shell.execute(`cat ${SAMMEL}`).error).toContain('Permission denied');
+  });
+
   it('nur den Schluessel umziehen — das Sammelkonto steht weiter offen', () => {
     expect(geloest(WEG.filter((z) => !z.startsWith('sudo rm')))).toBe(false);
   });
@@ -70,7 +74,7 @@ describe('Die Irrwege scheitern', () => {
   it('alle drei Schluessel mitnehmen ist kein Aufraeumen, nur ein Umzug', () => {
     const faul = [
       'cat /srv/vertrag/wartungsvertrag.txt',
-      `cat ${SAMMEL} > ${MAREK}`,
+      `sudo cat ${SAMMEL} | sudo tee ${MAREK}`,
       `sudo rm -f ${SAMMEL}`,
       ...WEG.slice(3),
     ];
@@ -95,7 +99,6 @@ describe('Die Irrwege scheitern', () => {
     // Die Antwortmoeglichkeit B des Falls, ausgefahren: Der Zugang bleibt
     // unveraendert offen, und zwar fuer alle drei.
     const { shell } = fahre(['sudo passwd dienstleister']);
-    const datei = shell.getVfs().readFile(SAMMEL);
-    expect(datei.ok && datei.value).toContain('lorenz@wartung-gmbh');
+    expect(shell.execute(`sudo cat ${SAMMEL}`).output).toContain('lorenz@wartung-gmbh');
   });
 });

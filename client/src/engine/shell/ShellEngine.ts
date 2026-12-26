@@ -18,6 +18,7 @@ import {
   CommandAttempt,
 } from './types';
 import { HostState, wrapVfsAsHost } from './hosts';
+import { darfSchreiben, grund, mitRechten } from './rechte';
 import { NetState, emptyNetState } from './netzwerk';
 import {
   alsText, bloecke, freieZeichen, klammerEnde, leseFor, loeseKlammern, mitUmbruch,
@@ -353,6 +354,8 @@ export class ShellEngine implements ShellEngineInterface {
     const host = this.getCurrentHost();
     const vfs = host.vfs;
     const record = (path: string) => this.recordFileRead(path, host.id);
+    // Windows-Rechte sind ein anderes Modell; hier gelten nur die von Linux.
+    const geprueft: Partial<VirtualFilesystemInterface> = this.state.type === 'bash' ? mitRechten(vfs) : {};
     return new Proxy(vfs, {
       get(target, prop) {
         if (prop === 'readFile') {
@@ -362,6 +365,7 @@ export class ShellEngine implements ShellEngineInterface {
             return res;
           };
         }
+        if (Object.hasOwn(geprueft, prop)) return geprueft[prop as keyof VirtualFilesystemInterface];
         const v = Reflect.get(target, prop, target);
         return typeof v === 'function' ? v.bind(target) : v;
       },
@@ -579,7 +583,7 @@ export class ShellEngine implements ShellEngineInterface {
         const path = vfs.resolvePath(file);
         const read = vfs.readFile(path);
         if (!read.ok) {
-          return { output: '', exitCode: 1, error: `bash: ${file}: ${read.error}` };
+          return { output: '', exitCode: 1, error: `bash: ${file}: ${grund(read.error)}` };
         }
         // `< file` is a genuine user-initiated content read (`grep x < f`).
         this.recordFileRead(path, this.getCurrentHost().id);
@@ -596,6 +600,11 @@ export class ShellEngine implements ShellEngineInterface {
         return { output: '', exitCode: 2, error: SYNTAX_NEWLINE };
       } else {
         ziel = { art: 'datei', file, path: vfs.resolvePath(file), anhaengen: r.type === '>>' };
+        // Die Shell oeffnet das Ziel selbst, VOR dem Befehl und mit den Rechten
+        // des Angemeldeten: `sudo echo x > /etc/f` scheitert.
+        if (bash && !darfSchreiben(vfs, ziel.path)) {
+          return { output: '', exitCode: 1, error: `bash: ${file}: Permission denied` };
+        }
         dateien.push(ziel);
       }
       if (r.strom !== 'err') out = ziel;
@@ -655,7 +664,7 @@ export class ShellEngine implements ShellEngineInterface {
       if (!write.ok) {
         // The redirect FAILED — pending hash records are discarded: no list
         // was fed, so nothing may vouch for one.
-        return { output: '', exitCode: 1, error: `bash: ${d.file}: ${write.error}` };
+        return { output: '', exitCode: 1, error: `bash: ${d.file}: ${grund(write.error)}` };
       }
     }
     // Every redirect landed — commit the stage's hash records now.

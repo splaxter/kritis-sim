@@ -81,6 +81,12 @@ export interface VFSOverlay {
    *  after the file is written — needed to seed mode-600 SSH private keys. */
   files?: { path: string; content: string; mode?: string }[];
   directories?: string[];
+  /**
+   * Besitzer je Pfad, samt Inhalt. Ohne Angabe gehoert `/home/<name>` <name>,
+   * `/tmp` allen, der Startordner ausserhalb der Systemordner dem Spieler und
+   * alles andere root: Dort braucht der Spieler `sudo`.
+   */
+  owners?: Record<string, string>;
 }
 
 /** Template identifiers for VFS configuration */

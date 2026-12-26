@@ -1529,6 +1529,20 @@ of the line. `useTerminal` accumulates these live and merges them into the
 solution's `skillGain` when the level is solved — so exploration is rewarded even
 before the win condition is reached.
 
+### 11.6 Ownership and Write Permissions (Linux)
+
+Implemented in `engine/shell/rechte.ts`. Owners are assigned once, after a host is fully seeded:
+
+| Path | Owner |
+|------|-------|
+| `/home/<name>` | `<name>` |
+| `/tmp`, `/var/tmp` | everyone may create, only the owner may delete (sticky) |
+| Start folder outside system directories | the player |
+| `vfsOverlay.owners: { path: user }` | as authored, including contents; applied last |
+| everything else | `root` |
+
+Commands and redirects are checked against the logged-in user: changing a file needs write permission on the file; creating, deleting or moving needs it on the folder. A redirect is opened by the shell before the command runs, so `sudo echo x > /etc/f` fails and `echo x | sudo tee /etc/f` works. Copies belong to whoever copies; overwriting keeps owner and mode.
+
 ---
 
 ## Appendix A: VFS Template Examples

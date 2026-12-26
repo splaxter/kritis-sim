@@ -47,7 +47,7 @@ const FAELLE: { id: string; wahl: RegExp; zeilen: string[]; erwartet: RegExp }[]
     wahl: /Einzelzugänge einrichten/,
     zeilen: [
       'cat /srv/vertrag/wartungsvertrag.txt',
-      'grep marek /home/dienstleister/.ssh/authorized_keys > /home/ext-marek/.ssh/authorized_keys',
+      'sudo grep marek /home/dienstleister/.ssh/authorized_keys | sudo tee /home/ext-marek/.ssh/authorized_keys',
       'sudo rm -f /home/dienstleister/.ssh/authorized_keys',
       "sudo sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config",
       "sudo sed -i 's/^#LogLevel INFO/LogLevel VERBOSE/' /etc/ssh/sshd_config",

@@ -659,6 +659,8 @@ export const amseScenarios: Scenario[] = [
       },
       vfsOverlay: {
         directories: ['/etc/firewall', '/srv/doku'],
+        // Die Doku pflegt der Admin selbst; das Regelwerk liest nur root.
+        owners: { '/srv/doku': 'admin' },
         files: [
           {
             path: '/etc/firewall/regelzweck.txt',

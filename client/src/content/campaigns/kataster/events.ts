@@ -1532,6 +1532,7 @@ Heute ist der 11.09.2026. Interessant ist, was bis zum 11.10.2026 fällig wird.
       taskText:
         'Kataster-Export lesen; mit awk die Zeilen herausziehen, deren nächste Prüfung bis 2026-10-11 fällig ist; Ergebnis nach /srv/monitoring/inbox/kataster_faellig.txt schreiben.',
       vfsOverlay: {
+        owners: { '/srv/monitoring/inbox': 'timo' },
         directories: ['/srv/kataster', '/srv/monitoring/inbox'],
         files: [
           {

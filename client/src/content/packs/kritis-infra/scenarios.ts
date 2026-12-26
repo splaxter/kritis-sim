@@ -1457,6 +1457,7 @@ Konfig: /etc/security/nis2/`,
       taskText:
         'Zwei Quellen lesen: /etc/security/nis2/bewertung.txt (wo ihr steht) und /etc/security/nis2/bsig-auszug.txt (was das Gesetz sagt). Beide vollständig.\n\nDann die fehlende Verfahrensbeschreibung anlegen: /etc/security/nis2/meldeprozess.md — kein Editor da, also echo "…" > datei und echo "…" >> datei. Genau diese vier Zeilen:\nerstmeldung: <Stunden, nur die Zahl>\nfolgemeldung: <Stunden, nur die Zahl>\nabschluss: <Tage, nur die Zahl>\nbeginn: vorfall | kenntnisnahme | bestaetigung\n\nZu „beginn": Ab welchem Ereignis laufen die Fristen? Die Antwort steht im Gesetzesauszug, nicht im Bauchgefühl.',
       vfsOverlay: {
+        owners: { '/etc/security/nis2': 'security-officer' },
         directories: ['/etc/security/nis2'],
         files: [
           {
@@ -2399,7 +2400,7 @@ Die Kontaktliste der Wartungsfirma liegt bei den Verträgen.`,
       username: 'timo',
       currentPath: '/home/timo',
       taskText:
-        'Kontaktliste lesen (cat /srv/vertrag/wartungsvertrag.txt) — nur eine der drei hinterlegten Kennungen ist noch berechtigt. Deren Schlüssel aus dem Sammelkonto in das persönliche Konto holen (grep auf /home/dienstleister/.ssh/authorized_keys, Ausgabe per > nach /home/ext-<name>/.ssh/authorized_keys) und die Datei des Sammelkontos entfernen (sudo rm -f). Dann /etc/ssh/sshd_config mit sudo sed -i härten: PasswordAuthentication auf no und LogLevel auf VERBOSE (erst damit steht der Schlüssel-Fingerabdruck im Protokoll, nicht nur der Kontoname). Zum Schluss sudo systemctl restart ssh — vorher liest der Dienst die Änderung nicht.',
+        'Kontaktliste lesen (cat /srv/vertrag/wartungsvertrag.txt) — nur eine der drei hinterlegten Kennungen ist noch berechtigt. Deren Schlüssel aus dem Sammelkonto in das persönliche Konto holen (sudo grep auf /home/dienstleister/.ssh/authorized_keys, Ausgabe per | sudo tee nach /home/ext-<name>/.ssh/authorized_keys — beide Dateien gehören nicht dir, und > schreibt immer mit deinen eigenen Rechten) und die Datei des Sammelkontos entfernen (sudo rm -f). Dann /etc/ssh/sshd_config mit sudo sed -i härten: PasswordAuthentication auf no und LogLevel auf VERBOSE (erst damit steht der Schlüssel-Fingerabdruck im Protokoll, nicht nur der Kontoname). Zum Schluss sudo systemctl restart ssh — vorher liest der Dienst die Änderung nicht.',
       vfsOverlay: {
         directories: [
           '/srv/vertrag',
@@ -2484,9 +2485,9 @@ Die Kontaktliste der Wartungsfirma liegt bei den Verträgen.`,
       ],
       hints: [
         '🤖 Jens: Bevor du irgendetwas änderst: Wer darf überhaupt noch? Das steht nicht auf dem Server, das steht im Vertrag. Anlage B ist eine Namensliste mit Status.',
-        '🤖 Jens: Die Schlüssel tragen am Zeilenende einen Kommentar mit dem Namen. Du musst also nichts abtippen — die richtige Zeile lässt sich herausfiltern und in die Datei des persönlichen Kontos umlenken.',
+        '🤖 Jens: Die Schlüssel tragen am Zeilenende einen Kommentar mit dem Namen. Du musst also nichts abtippen — die richtige Zeile lässt sich herausfiltern und in die Datei des persönlichen Kontos schreiben. Beide Dateien gehören anderen Konten: Lesen und Schreiben brauchen sudo, und ein > hinter sudo hilft nicht, dafür gibt es sudo tee.',
         '🤖 Jens: Zwei Dinge in der sshd_config. Passwörter abschalten ist das eine. Das andere ist die Protokolltiefe: In der Voreinstellung steht nur der Kontoname im Protokoll, mit der ausführlichen Stufe auch der Fingerabdruck des Schlüssels. Und der Dienst liest die Datei erst nach einem Neustart.',
-        "🤖 Jens: `cat /srv/vertrag/wartungsvertrag.txt` → `grep marek /home/dienstleister/.ssh/authorized_keys > /home/ext-marek/.ssh/authorized_keys` → `sudo rm -f /home/dienstleister/.ssh/authorized_keys` → `sudo sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config` → `sudo sed -i 's/^#LogLevel INFO/LogLevel VERBOSE/' /etc/ssh/sshd_config` → `sudo systemctl restart ssh`.",
+        "🤖 Jens: `cat /srv/vertrag/wartungsvertrag.txt` → `sudo grep marek /home/dienstleister/.ssh/authorized_keys | sudo tee /home/ext-marek/.ssh/authorized_keys` → `sudo rm -f /home/dienstleister/.ssh/authorized_keys` → `sudo sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config` → `sudo sed -i 's/^#LogLevel INFO/LogLevel VERBOSE/' /etc/ssh/sshd_config` → `sudo systemctl restart ssh`.",
       ],
     },
   },
