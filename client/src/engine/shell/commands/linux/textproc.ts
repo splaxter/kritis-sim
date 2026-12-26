@@ -4,6 +4,7 @@
  */
 
 import { ShellCommand, ParsedArgs, ExecutionContext, CommandResult, Completion, CompletionContext } from '../../types';
+import { loeseEscapes, zeilenVon } from '../../quoting';
 
 const COLORS = {
   reset: '\x1b[0m',
@@ -14,6 +15,19 @@ const COLORS = {
   magenta: '\x1b[35m',
   cyan: '\x1b[36m',
 };
+
+/**
+ * Muster von `sed` und `grep` in die Schreibweise von JavaScript. Ohne -E ist es genau
+ * umgekehrt: `\\(…\\)` ist die Gruppe und `(` ein Zeichen.
+ */
+function grundMuster(muster: string, erweitert: boolean): string {
+  if (erweitert) return muster;
+  return muster.replace(/\[\^?\]?[^\]]*\]|\\?[(){}|+?]|\\./g, (t) => {
+    if (t[0] === '[') return t;
+    if (/^[(){}|+?]$/.test(t)) return `\\${t}`;
+    return /^\\[(){}|+?]$/.test(t) ? t[1] : t;
+  });
+}
 
 export const grepCommand: ShellCommand = {
   name: 'grep',
@@ -64,7 +78,10 @@ export const grepCommand: ShellCommand = {
     const after = parseInt(args.options['A'] || args.options['after-context'] || '0', 10) || contextNum;
     const before = parseInt(args.options['B'] || args.options['before-context'] || '0', 10) || contextNum;
 
-    const regexSource = wordMatch ? `\\b(?:${pattern})\\b` : pattern;
+    const fest = !!(args.flags['F'] || args.flags['fixed-strings']);
+    const erweitert = !!(args.flags['E'] || args.flags['extended-regexp'] || args.flags['P'] || args.flags['perl-regexp']);
+    const muster = fest ? pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : grundMuster(pattern, erweitert);
+    const regexSource = wordMatch ? `\\b(?:${muster})\\b` : muster;
     let regex: RegExp;
     let highlight: RegExp;
     try {
@@ -261,7 +278,9 @@ export const findCommand: ShellCommand = {
       let cur = '';
       let quote: string | null = null;
       let started = false;
-      for (const ch of args.raw) {
+      for (let k = 0; k < args.raw.length; k++) {
+        const ch = args.raw[k];
+        if (ch === '\\' && !quote && k + 1 < args.raw.length) { cur += args.raw[++k]; started = true; continue; }
         if (quote) {
           if (ch === quote) { quote = null; continue; }
           cur += ch;
@@ -558,6 +577,7 @@ export const cutCommand: ShellCommand = {
     { short: 'd', long: 'delimiter', description: 'Use DELIM instead of TAB', takesValue: true },
     { short: 'f', long: 'fields', description: 'Select only these fields', takesValue: true },
     { short: 'c', long: 'characters', description: 'Select only these characters', takesValue: true },
+    { short: 's', long: 'only-delimited', description: 'Do not print lines not containing delimiters' },
   ],
 
   execute(args: ParsedArgs, ctx: ExecutionContext): CommandResult {
@@ -603,16 +623,21 @@ export const cutCommand: ShellCommand = {
         if (!result.ok) {
           return { output: '', exitCode: 1, error: result.error };
         }
-        content += result.value + '\n';
+        content += result.value + (result.value.endsWith('\n') || result.value === '' ? '' : '\n');
       }
     }
 
-    const lines = content.split('\n');
+    const lines = zeilenVon(content);
     const results: string[] = [];
 
     for (const line of lines) {
       if (fields) {
         const indices = parseRanges(fields);
+        // Ohne Trennzeichen gibt cut die Zeile ganz aus, mit -s gar nicht.
+        if (!line.includes(delimiter)) {
+          if (!args.flags['s'] && !args.flags['only-delimited']) results.push(line);
+          continue;
+        }
         const parts = line.split(delimiter);
         const selected = indices
           .filter(i => i > 0 && i <= parts.length)
@@ -651,11 +676,7 @@ export const echoCommand: ShellCommand = {
     let output = args.positional.join(' ');
 
     if (interpretEscapes) {
-      output = output
-        .replace(/\\n/g, '\n')
-        .replace(/\\t/g, '\t')
-        .replace(/\\r/g, '\r')
-        .replace(/\\\\/g, '\\');
+      output = loeseEscapes(output);
     }
 
     if (!noNewline) {
@@ -678,27 +699,34 @@ export const printfCommand: ShellCommand = {
 
     const format = args.positional[0];
     const values = args.positional.slice(1);
+    let next = 0;
 
-    // Simple printf implementation
-    let output = format;
-    let valueIndex = 0;
-
-    output = output.replace(/%([sdf])/g, (_, type) => {
-      const value = values[valueIndex++] || '';
-      switch (type) {
-        case 's': return value;
-        case 'd': return parseInt(value, 10).toString();
-        case 'f': return parseFloat(value).toString();
-        default: return value;
+    // Das Format wird wiederholt, bis alle Argumente verbraucht sind:
+    // `printf '%s\n' a b` schreibt zwei Zeilen.
+    const einmal = () => loeseEscapes(format).replace(
+      /%(?:%|([-0]*)(\d*)(?:\.(\d+))?([sdifxob]))/g,
+      (ganz: string, schalter = '', breite = '', stellen?: string, typ?: string) => {
+        if (ganz === '%%') return '%';
+        const wert = values[next++] ?? '';
+        let text: string;
+        switch (typ) {
+          case 'd': case 'i': text = String(parseInt(wert, 10) || 0); break;
+          case 'x': text = (parseInt(wert, 10) || 0).toString(16); break;
+          case 'o': text = (parseInt(wert, 10) || 0).toString(8); break;
+          case 'f': text = (parseFloat(wert) || 0).toFixed(stellen === undefined ? 6 : Number(stellen)); break;
+          case 'b': text = loeseEscapes(wert); break;
+          default: text = stellen === undefined ? wert : wert.slice(0, Number(stellen));
+        }
+        if (schalter.includes('-')) return text.padEnd(Number(breite));
+        if (schalter.includes('0') && typ !== 's' && typ !== 'b') {
+          const minus = text.startsWith('-') ? '-' : '';
+          return minus + text.slice(minus.length).padStart(Number(breite) - minus.length, '0');
+        }
+        return text.padStart(Number(breite));
       }
-    });
-
-    // Handle escape sequences
-    output = output
-      .replace(/\\n/g, '\n')
-      .replace(/\\t/g, '\t')
-      .replace(/\\r/g, '\r')
-      .replace(/\\\\/g, '\\');
+    );
+    let output = einmal();
+    while (next > 0 && next < values.length) output += einmal();
 
     return { output, exitCode: 0 };
   },
@@ -718,6 +746,16 @@ function readInput(args: ParsedArgs, ctx: ExecutionContext, files: string[]): { 
     content += result.value + (result.value.endsWith('\n') ? '' : '\n');
   }
   return { content };
+}
+
+/** Ersatztext: `\\1` und `&` setzen Treffer ein, `$` ist ein normales Zeichen. */
+function sedErsatz(text: string): string {
+  return text.replace(/\\(.)|&|\$/g, (t, z?: string) => {
+    if (t === '&') return '$&';
+    if (t === '$') return '$$';
+    if (/\d/.test(z!)) return z === '0' ? '$&' : `$${z}`;
+    return z === 'n' ? '\n' : z === 't' ? '\t' : z!;
+  });
 }
 
 export const sedCommand: ShellCommand = {
@@ -760,8 +798,7 @@ export const sedCommand: ShellCommand = {
       | { kind: 'deleteLine'; line: number };
 
     const ops: Op[] = [];
-    const flags = (args.flags['E'] || args.flags['r']) ? '' : ''; // JS regex is already ERE-like
-    void flags;
+    const erweitert = !!(args.flags['E'] || args.flags['r']);
 
     for (const fragment of scripts) {
       for (const raw of fragment.split(';')) {
@@ -785,10 +822,10 @@ export const sedCommand: ShellCommand = {
           try {
             ops.push({
               kind: 'subst',
-              re: new RegExp(pat, sflags.includes('g') || sflags.includes('i')
+              re: new RegExp(grundMuster(pat, erweitert), sflags.includes('g') || sflags.includes('i')
                 ? (sflags.includes('g') ? 'g' : '') + (sflags.includes('i') ? 'i' : '')
                 : ''),
-              repl: repl.replace(/\\(\d)/g, '$$$1'), // \1 -> $1 backrefs
+              repl: sedErsatz(repl),
               global: sflags.includes('g'),
               print: sflags.includes('p'),
             });
@@ -802,7 +839,7 @@ export const sedCommand: ShellCommand = {
         const reCmd = cmd.match(/^\/(.*)\/([dp])$/);
         if (reCmd) {
           try {
-            const re = new RegExp(reCmd[1]);
+            const re = new RegExp(grundMuster(reCmd[1], erweitert));
             ops.push(reCmd[2] === 'd' ? { kind: 'deleteRe', re } : { kind: 'print', re });
           } catch {
             return { output: '', exitCode: 1, error: `sed: -e expression: unknown regex` };

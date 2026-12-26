@@ -238,6 +238,12 @@ export function portMessen(
   port: number,
   proto: 'tcp' | 'udp' = 'tcp',
 ): PortErgebnis {
+  // Die eigene Maschine: Es zaehlt, was dort lauscht (dasselbe, was `ss`
+  // zeigt). Das Regelwerk gilt fuer Verkehr von aussen, nicht fuer loopback.
+  if (quelle && (name.toLowerCase() === 'localhost' || /^127\./.test(name))) {
+    const lauscht = quelle.listeners.some(l => l.port === port && l.proto === proto);
+    return { lage: lauscht ? 'offen' : 'abgelehnt', ip: '127.0.0.1', dienst: dienstName(port) };
+  }
   const host = resolveHost?.(name);
   if (host) {
     const ip = host.ip ?? '127.0.0.1';

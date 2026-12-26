@@ -457,6 +457,49 @@ export const nslookupCommand: ShellCommand = {
   },
 };
 
+interface WebAntwort { status: number; headers: string[]; body: string }
+
+/**
+ * Eine Adresse ohne feste Antwort fragt dasselbe Netzbild wie `nc`: Lauscht
+ * dort ein Webserver, antwortet er; sonst kommt der Fehler, den der Port hergibt.
+ */
+function messeWebserver(
+  url: string,
+  ctx: ExecutionContext,
+): WebAntwort | { exitCode: number; error: string } {
+  const teile = url.match(/^(?:(https?):\/\/)?([^/:?#]+)(?::(\d+))?/i);
+  if (!teile) return { exitCode: 3, error: 'URL using bad/illegal format or missing URL' };
+  const [, schema, name, portRoh] = teile;
+  const port = portRoh ? Number(portRoh) : schema?.toLowerCase() === 'https' ? 443 : 80;
+  const mess = portMessen(ctx.net ?? emptyNetState(), ctx.resolveHost, ctx.host, name, port);
+
+  if (mess.namensfehler) return { exitCode: 6, error: `Could not resolve host: ${name}` };
+  if (mess.lage === 'abgelehnt') {
+    return { exitCode: 7, error: `Failed to connect to ${name} port ${port} after 0 ms: Connection refused` };
+  }
+  if (mess.lage !== 'offen') {
+    return { exitCode: 28, error: `Failed to connect to ${name} port ${port}: Connection timed out` };
+  }
+
+  const eigene = name.toLowerCase() === 'localhost' || /^127\./.test(name);
+  const kiste = eigene ? ctx.host : ctx.resolveHost?.(name);
+  const programm = kiste?.listeners.find(l => l.port === port && l.proto === 'tcp')?.program;
+  if (programm ? !/apache|httpd|nginx|caddy|node|java|python|gunicorn/i.test(programm) : ![80, 443, 8080, 8443].includes(port)) {
+    return { exitCode: 52, error: 'Empty reply from server' };
+  }
+  const body = '<html><body><h1>It works!</h1></body></html>';
+  return {
+    status: 200,
+    headers: [
+      'HTTP/1.1 200 OK',
+      ...(programm ? [`Server: ${/apache/i.test(programm) ? 'Apache' : programm}`] : []),
+      'Content-Type: text/html',
+      `Content-Length: ${body.length}`,
+    ],
+    body,
+  };
+}
+
 export const curlCommand: ShellCommand = {
   name: 'curl',
   description: 'Transfer data from or to a server',
@@ -466,9 +509,10 @@ export const curlCommand: ShellCommand = {
     { short: 'v', long: 'verbose', description: 'Make the operation more talkative' },
     { short: 's', long: 'silent', description: 'Silent mode' },
     { short: 'o', long: 'output', description: 'Write to file instead of stdout', takesValue: true },
+    { short: 'm', long: 'max-time', description: 'Maximum time allowed for transfer', takesValue: true },
   ],
 
-  execute(args: ParsedArgs, _ctx: ExecutionContext): CommandResult {
+  execute(args: ParsedArgs, ctx: ExecutionContext): CommandResult {
     if (args.positional.length === 0) {
       return { output: '', exitCode: 1, error: 'curl: try \'curl --help\' for more information' };
     }
@@ -478,7 +522,7 @@ export const curlCommand: ShellCommand = {
     const verbose = args.flags['v'] || args.flags['verbose'];
 
     // Simulated responses
-    const responses: Record<string, { status: number; headers: string[]; body: string }> = {
+    const responses: Record<string, WebAntwort | undefined> = {
       'http://example.com': {
         status: 200,
         headers: [
@@ -502,14 +546,10 @@ export const curlCommand: ShellCommand = {
       },
     };
 
-    const response = responses[url];
-
-    if (!response) {
-      return {
-        output: '',
-        exitCode: 6,
-        error: `curl: (6) Could not resolve host: ${url.replace(/^https?:\/\//, '').split('/')[0]}`,
-      };
+    const response = responses[url] ?? messeWebserver(url, ctx);
+    if ('exitCode' in response) {
+      const { exitCode, error } = response;
+      return { output: '', exitCode, error: args.flags['s'] || args.flags['silent'] ? undefined : `curl: (${exitCode}) ${error}` };
     }
 
     if (headOnly) {

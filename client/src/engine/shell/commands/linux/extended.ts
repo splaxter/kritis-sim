@@ -315,7 +315,7 @@ function expandSet(set: string): string {
     .replace(/\[:digit:\]/g, '0123456789')
     .replace(/\[:alpha:\]/g, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')
     .replace(/\[:space:\]/g, ' \t\n\r\f\v')
-    .replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\r/g, '\r').replace(/\\\\/g, '\\');
+    .replace(/\\([ntr\\])/g, (_, z: string) => ({ n: '\n', t: '\t', r: '\r' })[z] ?? z);
   let out = '';
   for (let i = 0; i < s.length; i++) {
     if (s[i + 1] === '-' && i + 2 < s.length) {

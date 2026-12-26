@@ -19,6 +19,7 @@ import {
 } from './types';
 import { HostState, wrapVfsAsHost } from './hosts';
 import { NetState, emptyNetState } from './netzwerk';
+import { alsText, freieZeichen, klammerEnde, rechne } from './quoting';
 
 /**
  * Canonical algo names for hash records: command names ('sha256sum') and
@@ -44,6 +45,25 @@ function admittedViaScopedRule(target: HostState, sourceIp?: string): boolean {
   if (rules22.some(r => r.action === 'allow' && !r.from)) return false; // a global door is open
   return sourceIp !== undefined && rules22.some(r => r.action === 'allow' && r.from === sourceIp);
 }
+
+/** Ein- oder Ausgabeumlenkung; `file` ist noch das rohe Wort aus der Zeile. */
+interface Redirect {
+  type: '<' | '>' | '>>';
+  strom: 'out' | 'err' | 'beide';
+  file: string;
+  dup?: 'out' | 'err';
+}
+
+/** Wohin ein Ausgabestrom fliesst. */
+type Strom =
+  | { art: 'out' | 'err' | 'null' }
+  | { art: 'datei'; file: string; path: string; anhaengen: boolean };
+
+const NULL_DEVICE = '/dev/null';
+const SYNTAX_NEWLINE = "bash: syntax error near unexpected token `newline'";
+
+/** Eine Ersetzung ist gescheitert (`$((1/0))`): Der Befehl laeuft nicht. */
+class ExpansionError extends Error {}
 
 export class ShellEngine implements ShellEngineInterface {
   private commands: Map<string, ShellCommand> = new Map();
@@ -131,6 +151,10 @@ export class ShellEngine implements ShellEngineInterface {
    * bestehende Level ihre Messungen behalten.
    */
   private net: NetState = emptyNetState();
+
+  /** >0, solange `$(…)` laeuft: keine Terminalausgabe, Stroeme getrennt. */
+  private captureDepth = 0;
+  private expansionErrors: string[] = [];
 
   constructor(
     vfs: VirtualFilesystemInterface,
@@ -368,6 +392,8 @@ export class ShellEngine implements ShellEngineInterface {
 
     let lastResult: CommandResult = { output: '', exitCode: 0 };
     const outputs: string[] = [];
+    // Inside `$(…)` stderr must not end up in the captured text.
+    const errors: string[] = [];
     let executedAny = false;
     // Forwarded stdin (from a sudo wrapper) feeds only the FIRST segment.
     let pendingInitialStdin = initialStdin;
@@ -390,7 +416,7 @@ export class ShellEngine implements ShellEngineInterface {
         outputs.push(lastResult.output);
       }
       if (lastResult.error) {
-        outputs.push(lastResult.error);
+        (this.captureDepth > 0 ? errors : outputs).push(lastResult.error);
       }
       // A command awaiting input aborts the remaining chain segments —
       // deviation from bash, but keeps hasPendingInput() ⟺ result.pendingInput.
@@ -407,6 +433,7 @@ export class ShellEngine implements ShellEngineInterface {
 
     return {
       output: outputs.join('\n'),
+      ...(errors.length > 0 ? { error: errors.join('\n') } : {}),
       exitCode: lastResult.exitCode,
       ...(lastResult.pendingInput ? { pendingInput: lastResult.pendingInput } : {}),
     };
@@ -472,47 +499,90 @@ export class ShellEngine implements ShellEngineInterface {
    * the previous pipeline stage (overridden by an explicit `< file`).
    */
   private executeStage(input: string, pipedStdin: string | undefined, isLastStage = true): CommandResult {
+    // stderr of `$(…)` belongs to the command that contains it.
+    const vorher = this.expansionErrors;
+    this.expansionErrors = [];
+    try {
+      const result = this.runStage(input, pipedStdin, isLastStage);
+      const errors = [...this.expansionErrors, ...(result.error ? [result.error] : [])];
+      return errors.length > 0 ? { ...result, error: errors.join('\n') } : result;
+    } catch (e) {
+      if (!(e instanceof ExpansionError)) throw e;
+      this.state.exitCode = 1;
+      return { output: '', exitCode: 1, error: `bash: ${e.message}` };
+    } finally {
+      this.expansionErrors = vorher;
+    }
+  }
+
+  /** A single word after expansion and quote removal (redirect target, assigned value). */
+  private expandWord(raw: string): string {
+    return this.tokenizeRich(this.expandEnvVars(raw, true))[0]?.value ?? '';
+  }
+
+  private runStage(input: string, pipedStdin: string | undefined, isLastStage: boolean): CommandResult {
     // Captured once: redirects apply on the host the stage STARTED on, even
     // when the command itself pops the session (e.g. `exit > file`).
     const vfs = this.getVfs();
-    const expanded = this.expandAliases(input);
-    const withEnv = this.expandEnvVars(expanded);
-    const { command: cmdString, redirects } = this.parseRedirection(withEnv);
+    const bash = this.state.type === 'bash';
+    const { command: rawCommand, redirects } = this.parseRedirection(this.expandAliases(input));
 
-    // Bare `VAR=value` (no command) is a shell variable assignment. The value
-    // must be a single word or quoted string — `VAR=1 cmd` is not handled here.
-    const assignMatch = cmdString.match(/^(\w+)=("[^"]*"|'[^']*'|\S*)$/);
-    if (assignMatch) {
-      const [, name, rawValue] = assignMatch;
-      // Strip one layer of quotes, like the shell would.
-      const value = rawValue.replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1');
+    // Bare `VAR=value` (no command) is a shell variable assignment.
+    // `VAR=1 cmd` is not handled here. The value is NOT split into words:
+    // `X=$(cat f)` keeps every line.
+    const assign = rawCommand.match(/^(\w+)=/);
+    if (assign && !freieZeichen(rawCommand, bash).some((f, i) => f && /\s/.test(rawCommand[i]))) {
+      const name = assign[1];
+      const value = this.expandWord(rawCommand.slice(assign[0].length));
       this.state.env[name] = value;
       vfs.setEnv(name, value);
       return { output: '', exitCode: 0 };
     }
 
+    const cmdString = this.expandEnvVars(rawCommand);
     let stdin = pipedStdin;
 
-    // Input redirection: `< file` feeds the file as stdin.
-    const inRedirect = redirects.find(r => r.type === '<');
-    if (inRedirect) {
-      const path = vfs.resolvePath(inRedirect.file);
-      const read = vfs.readFile(path);
-      if (!read.ok) {
-        return { output: '', exitCode: 1, error: `bash: ${inRedirect.file}: ${read.error}` };
+    // Where stdout and stderr end up. Order matters, as in bash:
+    // `>f 2>&1` sends both to f, `2>&1 >f` leaves stderr on the terminal.
+    let out: Strom = { art: 'out' };
+    let err: Strom = { art: 'err' };
+    // Every file named by a redirect is created, even if a later one wins.
+    const dateien: Extract<Strom, { art: 'datei' }>[] = [];
+
+    for (const r of redirects) {
+      const file = this.expandWord(r.file);
+      if (r.type === '<') {
+        if (!file) return { output: '', exitCode: 2, error: SYNTAX_NEWLINE };
+        if (file === NULL_DEVICE) { stdin = ''; continue; }
+        const path = vfs.resolvePath(file);
+        const read = vfs.readFile(path);
+        if (!read.ok) {
+          return { output: '', exitCode: 1, error: `bash: ${file}: ${read.error}` };
+        }
+        // `< file` is a genuine user-initiated content read (`grep x < f`).
+        this.recordFileRead(path, this.getCurrentHost().id);
+        stdin = read.value;
+        continue;
       }
-      // `< file` is a genuine user-initiated content read (`grep x < f`).
-      this.recordFileRead(path, this.getCurrentHost().id);
-      stdin = read.value;
+
+      let ziel: Strom;
+      if (r.dup) {
+        ziel = r.dup === 'out' ? out : err;
+      } else if (file === NULL_DEVICE || (!bash && /^\$?null$/i.test(r.file))) {
+        ziel = { art: 'null' };
+      } else if (!file) {
+        return { output: '', exitCode: 2, error: SYNTAX_NEWLINE };
+      } else {
+        ziel = { art: 'datei', file, path: vfs.resolvePath(file), anhaengen: r.type === '>>' };
+        dateien.push(ziel);
+      }
+      if (r.strom !== 'err') out = ziel;
+      if (r.strom !== 'out') err = ziel;
     }
 
     const parsed = this.parseCommand(cmdString);
-    const outRedirects = redirects.filter(r => r.type === '>' || r.type === '>>');
-    const hasStdoutRedirect = outRedirects.length > 0;
-    // bash applies every redirect but only the LAST receives the content —
-    // that is the stage's effective output target.
-    const effectiveOut = hasStdoutRedirect ? outRedirects[outRedirects.length - 1] : undefined;
-    const isTty = isLastStage && !hasStdoutRedirect;
+    const outFile = out.art === 'datei' ? out.path : undefined;
+    const isTty = isLastStage && out.art === 'out' && this.captureDepth === 0;
     // Expose THIS stage's canonical redirect target to records made inside the
     // command (hashComputed.writtenTo), and park such records as PENDING until
     // the redirect write actually succeeds. Only a stage WITH its own redirect
@@ -522,48 +592,54 @@ export class ShellEngine implements ShellEngineInterface {
     // stays coupled to the OUTER redirect's success.
     const prevOutTarget = this.stageOutTarget;
     const prevPending = this.pendingHashRecords;
-    if (hasStdoutRedirect) {
-      this.stageOutTarget = vfs.resolvePath(effectiveOut!.file);
+    if (outFile) {
+      this.stageOutTarget = outFile;
       this.pendingHashRecords = [];
     }
     let result: CommandResult;
     let stagePendingHashes: { path: string; algo: string; host: string; writtenTo?: string }[];
     try {
-      result = this.executeCommand(parsed.command, parsed, stdin, isTty);
+      // `> datei` alone, or a line that expands to nothing, runs no command.
+      result = bash && cmdString === ''
+        ? { output: '', exitCode: 0 }
+        : this.executeCommand(parsed.command, parsed, stdin, isTty);
     } finally {
       // Only the redirect-owning stage collects and restores; an inheriting
       // stage leaves the outer context untouched.
-      stagePendingHashes = hasStdoutRedirect ? (this.pendingHashRecords ?? []) : [];
+      stagePendingHashes = outFile ? (this.pendingHashRecords ?? []) : [];
       this.stageOutTarget = prevOutTarget;
       this.pendingHashRecords = prevPending;
     }
 
-    // Output redirection: `>` truncates, `>>` appends. Only stdout is
-    // redirected; stderr (result.error) still flows to the terminal.
-    if (outRedirects.length > 0) {
-      // bash applies multiple redirects but only the last one ends up with the
-      // content; earlier targets are created/truncated empty.
-      for (let i = 0; i < outRedirects.length; i++) {
-        const rd = outRedirects[i];
-        const isLast = i === outRedirects.length - 1;
-        const content = isLast ? this.ensureTrailingNewline(result.output) : '';
-        const path = vfs.resolvePath(rd.file);
-        const write = rd.type === '>>'
-          ? vfs.appendFile(path, content)
-          : vfs.writeFile(path, content);
-        if (!write.ok) {
-          // The redirect FAILED — pending hash records are discarded: no list
-          // was fed, so nothing may vouch for one.
-          return { output: '', exitCode: 1, error: `bash: ${rd.file}: ${write.error}` };
-        }
-      }
-      // Every redirect landed — commit the stage's hash records now.
-      this.hashesComputed.push(...stagePendingHashes);
-      // stdout was redirected; nothing prints, but stderr/exit code remain.
-      return { output: '', exitCode: result.exitCode, error: result.error };
-    }
+    if (redirects.every(r => r.type === '<')) return result;
 
-    return result;
+    // Deliver both streams. Substitution errors stay on the terminal: they
+    // happened before this command's redirects were in place.
+    const sammle = (passt: (s: Strom) => boolean): string => {
+      let text = '';
+      for (const [strom, inhalt] of [[out, result.output], [err, result.error ?? '']] as const) {
+        if (!inhalt || !passt(strom)) continue;
+        text += (text && !text.endsWith('\n') ? '\n' : '') + inhalt;
+      }
+      return text;
+    };
+    for (const d of dateien) {
+      const content = this.ensureTrailingNewline(sammle(s => s === d));
+      const write = d.anhaengen ? vfs.appendFile(d.path, content) : vfs.writeFile(d.path, content);
+      if (!write.ok) {
+        // The redirect FAILED — pending hash records are discarded: no list
+        // was fed, so nothing may vouch for one.
+        return { output: '', exitCode: 1, error: `bash: ${d.file}: ${write.error}` };
+      }
+    }
+    // Every redirect landed — commit the stage's hash records now.
+    this.hashesComputed.push(...stagePendingHashes);
+    return {
+      output: sammle(s => s.art === 'out'),
+      exitCode: result.exitCode,
+      error: sammle(s => s.art === 'err') || undefined,
+      ...(result.pendingInput && !outFile ? { pendingInput: result.pendingInput } : {}),
+    };
   }
 
   executeCommand(name: string, args: ParsedArgs, stdin?: string, isTty = true): CommandResult {
@@ -724,155 +800,93 @@ export class ShellEngine implements ShellEngineInterface {
   // Quote-aware operator splitting
   // ============================================================================
 
-  /** Split on `;`, `&&`, `||` outside quotes, tagging each segment with the operator before it. */
+  /** Split on free-standing `;`, `&&`, `||`, tagging each segment with the operator before it. */
   private splitChain(input: string): { cmd: string; operator: string }[] {
+    const frei = freieZeichen(input, this.state.type === 'bash');
     const segments: { cmd: string; operator: string }[] = [];
-    let current = '';
-    let pendingOp = '';
-    let quote: string | null = null;
-
+    let start = 0;
+    let operator = '';
+    const schneide = (ende: number, next: string) => {
+      segments.push({ cmd: input.slice(start, ende).trim(), operator });
+      operator = next;
+      start = ende + next.length;
+    };
     for (let i = 0; i < input.length; i++) {
-      const char = input[i];
-
-      if (quote) {
-        current += char;
-        if (char === quote) quote = null;
-        continue;
-      }
-      if (char === '"' || char === "'") {
-        quote = char;
-        current += char;
-        continue;
-      }
-
-      if (char === ';') {
-        segments.push({ cmd: current.trim(), operator: pendingOp });
-        pendingOp = ';';
-        current = '';
-        continue;
-      }
-      if (char === '&' && input[i + 1] === '&') {
-        segments.push({ cmd: current.trim(), operator: pendingOp });
-        pendingOp = '&&';
-        current = '';
+      if (!frei[i]) continue;
+      const zwei = input.slice(i, i + 2);
+      if (input[i] === ';') {
+        schneide(i, ';');
+      } else if (zwei === '&&' || zwei === '||') {
+        schneide(i, zwei);
         i++;
-        continue;
       }
-      if (char === '|' && input[i + 1] === '|') {
-        segments.push({ cmd: current.trim(), operator: pendingOp });
-        pendingOp = '||';
-        current = '';
-        i++;
-        continue;
-      }
-
-      current += char;
     }
-
-    segments.push({ cmd: current.trim(), operator: pendingOp });
+    schneide(input.length, '');
     return segments.filter(s => s.cmd.length > 0);
   }
 
-  /** Split on a single `|` (not `||`) outside quotes. */
+  /** Split on a free-standing single `|` (`||` is handled upstream). */
   private splitPipes(input: string): string[] {
+    const frei = freieZeichen(input, this.state.type === 'bash');
     const parts: string[] = [];
-    let current = '';
-    let quote: string | null = null;
-
+    let start = 0;
     for (let i = 0; i < input.length; i++) {
-      const char = input[i];
-
-      if (quote) {
-        current += char;
-        if (char === quote) quote = null;
-        continue;
-      }
-      if (char === '"' || char === "'") {
-        quote = char;
-        current += char;
-        continue;
-      }
-
-      if (char === '|') {
-        // `||` is a chain operator handled upstream, not a pipe.
-        if (input[i + 1] === '|') {
-          current += '||';
-          i++;
-          continue;
-        }
-        parts.push(current.trim());
-        current = '';
-        continue;
-      }
-
-      current += char;
+      if (!frei[i] || input[i] !== '|') continue;
+      if (input[i + 1] === '|') { i++; continue; }
+      parts.push(input.slice(start, i).trim());
+      start = i + 1;
     }
-
-    parts.push(current.trim());
+    parts.push(input.slice(start).trim());
     const stages = parts.filter(s => s.length > 0);
     return stages.length > 0 ? stages : [''];
   }
 
   /**
-   * Extract `<`, `>`, `>>` redirections from a simple command, returning the
-   * command with redirections stripped plus the list of redirect targets.
-   * Quote-aware so `echo ">"` is not treated as a redirect.
+   * Extract redirections from a simple command: `<`, `>`, `>>`, each output one
+   * also as `2>` (stderr), `1>`, `&>` (both) and `2>&1` / `>&2` (join streams).
+   * Runs BEFORE expansion, so a `>` inside a variable stays text; `file` is
+   * therefore still the raw, unexpanded word.
    */
-  parseRedirection(input: string): { command: string; redirects: { type: '<' | '>' | '>>'; file: string }[] } {
-    const redirects: { type: '<' | '>' | '>>'; file: string }[] = [];
+  private parseRedirection(input: string): { command: string; redirects: Redirect[] } {
+    const frei = freieZeichen(input, this.state.type === 'bash');
+    const redirects: Redirect[] = [];
     let command = '';
-    let quote: string | null = null;
     let i = 0;
 
     while (i < input.length) {
       const char = input[i];
-
-      if (quote) {
-        command += char;
-        if (char === quote) quote = null;
-        i++;
-        continue;
-      }
-      if (char === '"' || char === "'") {
-        quote = char;
+      if (!frei[i] || (char !== '>' && char !== '<')) {
         command += char;
         i++;
         continue;
       }
 
-      if (char === '>' || char === '<') {
-        let type: '<' | '>' | '>>' = char as '<' | '>';
-        i++;
-        if (char === '>' && input[i] === '>') {
-          type = '>>';
-          i++;
+      let type: Redirect['type'] = char;
+      let strom: Redirect['strom'] = 'out';
+      if (char === '>') {
+        // Die Stromnummer steht direkt davor und ist ein eigenes Wort:
+        // `cat f 2>x` lenkt um, `echo a2>x` schreibt „a2".
+        const vorn = command.match(/(^|\s)([12&])$/);
+        if (vorn) {
+          strom = vorn[2] === '1' ? 'out' : vorn[2] === '2' ? 'err' : 'beide';
+          command = command.slice(0, -1);
         }
-        // Skip whitespace between operator and filename.
-        while (input[i] === ' ') i++;
-        // Read the filename token (quote-aware, stops at space or next operator).
-        let file = '';
-        let fileQuote: string | null = null;
-        while (i < input.length) {
-          const fc = input[i];
-          if (fileQuote) {
-            if (fc === fileQuote) { fileQuote = null; i++; continue; }
-            file += fc;
-            i++;
-            continue;
-          }
-          if (fc === '"' || fc === "'") { fileQuote = fc; i++; continue; }
-          if (fc === ' ' || fc === '>' || fc === '<') break;
-          file += fc;
-          i++;
-        }
-        if (file) {
-          redirects.push({ type, file });
-        }
-        continue;
       }
-
-      command += char;
       i++;
+      if (char === '>' && input[i] === '>') {
+        type = '>>';
+        i++;
+      }
+      const dup = char === '>' ? input.slice(i).match(/^&([12])(?=\s|$|[<>])/) : null;
+      if (dup) {
+        redirects.push({ type, strom, file: '', dup: dup[1] === '1' ? 'out' : 'err' });
+        i += dup[0].length;
+        continue;
+      }
+      while (input[i] === ' ') i++;
+      const start = i;
+      while (i < input.length && !(frei[i] && /[\s<>]/.test(input[i]))) i++;
+      redirects.push({ type, strom, file: input.slice(start, i) });
     }
 
     return { command: command.trim(), redirects };
@@ -957,6 +971,17 @@ export class ShellEngine implements ShellEngineInterface {
     const longTakesValue = new Set(
       spec.filter(o => o.takesValue && o.long).map(o => o.long as string)
     );
+
+    // echo kennt nur -n und -e, und nur ganz vorne. Alles andere ist Text:
+    // `echo "- Punkt"` und `echo -3` duerfen nichts verschlucken.
+    if (command === 'echo' && tokens[1] !== '--help') {
+      let text = 1;
+      while (/^-[neE]+$/.test(tokens[text] ?? '')) {
+        for (const char of tokens[text].slice(1)) flags[char] = true;
+        text++;
+      }
+      return { command, positional: tokens.slice(text), flags, options, raw: input };
+    }
 
     let i = 1;
     while (i < tokens.length) {
@@ -1129,9 +1154,13 @@ export class ShellEngine implements ShellEngineInterface {
       // Bash escapes with backslash; PowerShell escapes with backtick — there
       // a backslash is an ordinary character (the PATH separator: C:\inetpub).
       // Without this distinction, typed Windows paths lose every backslash.
-      if (char === '\\' && this.state.type !== 'powershell') {
-        escape = true;
-        continue;
+      // Inside single quotes it is plain text, inside double quotes it only
+      // escapes `$`, `"`, `\`` and itself: `printf 'a\n'` must reach printf intact.
+      if (char === '\\' && this.state.type !== 'powershell' && inQuote !== "'") {
+        if (inQuote !== '"' || /[$`"\\]/.test(input[i + 1] ?? '')) {
+          escape = true;
+          continue;
+        }
       }
 
       if (char === '"' || char === "'") {
@@ -1176,23 +1205,82 @@ export class ShellEngine implements ShellEngineInterface {
   }
 
   private expandAliases(input: string): string {
-    const parts = input.split(/\s+/);
-    const cmd = parts[0];
-
-    if (this.aliases.has(cmd)) {
-      parts[0] = this.aliases.get(cmd)!;
-      return parts.join(' ');
-    }
-
-    return input;
+    // Nur das erste Wort: der Rest behaelt seine Leerzeichen in `"a  b"`.
+    const cmd = input.match(/^\S*/)![0];
+    const alias = this.aliases.get(cmd);
+    return alias === undefined ? input : alias + input.slice(cmd.length);
   }
 
-  private expandEnvVars(input: string): string {
-    // $?, then $VAR or ${VAR}. Skip anything inside single quotes.
+  /** Run `$(…)`: its stdout without trailing newlines; stderr goes to the stage. */
+  private substitute(command: string): string {
+    const vfs = this.getVfs();
+    const cwd = vfs.getCurrentPath();
+    const depth = this.sessionStack.length;
+    const target = this.stageOutTarget;
+    this.stageOutTarget = null;
+    this.captureDepth++;
+    try {
+      const result = this.execute(command);
+      if (result.error) this.expansionErrors.push(result.error);
+      if (result.pendingInput) {
+        // Nobody could answer the prompt in here.
+        this.pendingContinuation = null;
+        this.pendingPrompt = null;
+        this.pendingStage = null;
+        throw new ExpansionError('Eine Eingabe innerhalb von $(…) ist hier nicht möglich.');
+      }
+      return result.output.replace(/\n+$/, '');
+    } finally {
+      this.captureDepth--;
+      this.stageOutTarget = target;
+      // A subshell: `cd` or `ssh` inside does not move the player.
+      while (this.sessionStack.length > depth) this.popSession();
+      vfs.setCurrentPath(cwd);
+    }
+  }
+
+  /**
+   * $?, $VAR, ${VAR}, $(command), `command` and $((1+2)). Nothing inside single
+   * quotes. In bash the inserted value is protected (`alsText`), so that its
+   * quotes and operators stay text; `einWort` also keeps its whitespace.
+   */
+  private expandEnvVars(input: string, einWort = false): string {
+    const bash = this.state.type === 'bash';
     let quote: string | null = null;
     let result = '';
+    const setzeEin = (wert: string) => {
+      if (!bash) result += wert;
+      else if (einWort && !quote) result += `"${alsText(wert, true)}"`;
+      else result += alsText(wert, quote === '"');
+    };
+    const variable = (name: string) => this.getVfs().getEnv(name) || this.state.env[name] || '';
     for (let i = 0; i < input.length; i++) {
       const char = input[i];
+      if (bash && char === '\\' && quote !== "'") {
+        // `\$HOME` stays text; the tokenizer removes the backslash.
+        result += input.slice(i, i + 2);
+        i++;
+        continue;
+      }
+      if (bash && quote !== "'" && (char === '`' || (char === '$' && input[i + 1] === '('))) {
+        const start = i + (char === '`' ? 1 : 2);
+        const ende = char === '`' ? input.indexOf('`', start) : klammerEnde(input, start);
+        if (ende >= 0) {
+          const inhalt = input.slice(start, ende);
+          if (char === '$' && inhalt.startsWith('(') && inhalt.endsWith(')')) {
+            const ausdruck = this.expandEnvVars(inhalt.slice(1, -1)).replace(/\\([()])/g, '$1');
+            try {
+              setzeEin(rechne(ausdruck, variable));
+            } catch (e) {
+              throw new ExpansionError((e as Error).message);
+            }
+          } else {
+            setzeEin(this.substitute(inhalt));
+          }
+          i = ende;
+          continue;
+        }
+      }
       if (quote === "'") {
         result += char;
         if (char === "'") quote = null;
@@ -1233,7 +1321,7 @@ export class ShellEngine implements ShellEngineInterface {
         const plain = input.slice(i + 1).match(/^(\w+)/);
         const name = braced?.[1] ?? plain?.[1];
         if (name) {
-          result += this.getVfs().getEnv(name) || this.state.env[name] || '';
+          setzeEin(variable(name));
           i += (braced ? braced[0].length : plain![0].length);
           continue;
         }
