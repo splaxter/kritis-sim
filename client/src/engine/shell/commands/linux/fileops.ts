@@ -4,6 +4,7 @@
  */
 
 import { ShellCommand, ParsedArgs, ExecutionContext, CommandResult, Completion, CompletionContext } from '../../types';
+import { zeilenVon } from '../../quoting';
 
 export const catCommand: ShellCommand = {
   name: 'cat',
@@ -19,7 +20,7 @@ export const catCommand: ShellCommand = {
     if (args.positional.length === 0 && ctx.stdin) {
       let output = ctx.stdin;
       if (args.flags['n'] || args.flags['number']) {
-        output = output.split('\n').map((line, i) => `${(i + 1).toString().padStart(6)}  ${line}`).join('\n');
+        output = zeilenVon(output).map((line, i) => `${(i + 1).toString().padStart(6)}  ${line}`).join('\n');
       }
       return { output, exitCode: 0 };
     }
@@ -45,7 +46,7 @@ export const catCommand: ShellCommand = {
 
       let content = result.value;
       if (showLineNumbers || numberNonBlank) {
-        content = content.split('\n').map(line => {
+        content = zeilenVon(content).map(line => {
           if (numberNonBlank && line.trim() === '') {
             return line;
           }
@@ -56,7 +57,8 @@ export const catCommand: ShellCommand = {
     }
 
     return {
-      output: outputs.join('\n'),
+      // Kein zusaetzlicher Umbruch, wenn die Datei schon mit einem endet.
+      output: outputs.reduce((text, c) => text + (text && !text.endsWith('\n') ? '\n' : '') + c, ''),
       exitCode: errors.length > 0 ? 1 : 0,
       error: errors.length > 0 ? errors.join('\n') : undefined,
     };
@@ -112,7 +114,7 @@ export const headCommand: ShellCommand = {
       }
 
       if (multipleFiles) {
-        outputs.push(`==> ${file} <==`);
+        outputs.push(`${outputs.length > 0 ? '\n' : ''}==> ${file} <==`);
       }
 
       if (numBytes) {
@@ -150,11 +152,11 @@ export const tailCommand: ShellCommand = {
     const follow = args.flags['f'] || args.flags['follow'];
 
     const selectLines = (lines: string[]): string[] =>
-      fromLine !== null ? lines.slice(Math.max(0, fromLine - 1)) : lines.slice(-numLines);
+      fromLine !== null ? lines.slice(Math.max(0, fromLine - 1)) : numLines === 0 ? [] : lines.slice(-numLines);
 
     // Handle stdin
     if (args.positional.length === 0 && ctx.stdin !== undefined) {
-      const output = selectLines(ctx.stdin.split('\n')).join('\n');
+      const output = selectLines(zeilenVon(ctx.stdin)).join('\n');
       return { output, exitCode: 0 };
     }
 
@@ -172,10 +174,10 @@ export const tailCommand: ShellCommand = {
       }
 
       if (multipleFiles) {
-        outputs.push(`==> ${file} <==`);
+        outputs.push(`${outputs.length > 0 ? '\n' : ''}==> ${file} <==`);
       }
 
-      outputs.push(selectLines(result.value.split('\n')).join('\n'));
+      outputs.push(selectLines(zeilenVon(result.value)).join('\n'));
     }
 
     if (follow) {
