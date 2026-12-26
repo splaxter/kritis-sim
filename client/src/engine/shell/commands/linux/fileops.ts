@@ -3,6 +3,7 @@
  * cat, head, tail, less, wc, touch, mkdir, rm, cp, mv, chmod
  */
 
+import { lesefehler, mitFehlern } from './lesefehler';
 import { ShellCommand, ParsedArgs, ExecutionContext, CommandResult, Completion, CompletionContext } from '../../types';
 import { zeilenVon } from '../../quoting';
 
@@ -105,12 +106,14 @@ export const headCommand: ShellCommand = {
     }
 
     const outputs: string[] = [];
+    const errors: string[] = [];
     const multipleFiles = args.positional.length > 1;
 
     for (const file of args.positional) {
       const result = ctx.vfs.readFile(file);
       if (!result.ok) {
-        return { output: '', exitCode: 1, error: result.error };
+        errors.push(lesefehler('head', file, result.error));
+        continue;
       }
 
       if (multipleFiles) {
@@ -125,7 +128,7 @@ export const headCommand: ShellCommand = {
       }
     }
 
-    return { output: outputs.join('\n'), exitCode: 0 };
+    return { output: outputs.join('\n'), ...mitFehlern(errors) };
   },
 
   getCompletions(partial: string, ctx: CompletionContext): Completion[] {
@@ -165,12 +168,14 @@ export const tailCommand: ShellCommand = {
     }
 
     const outputs: string[] = [];
+    const errors: string[] = [];
     const multipleFiles = args.positional.length > 1;
 
     for (const file of args.positional) {
       const result = ctx.vfs.readFile(file);
       if (!result.ok) {
-        return { output: '', exitCode: 1, error: result.error };
+        errors.push(lesefehler('tail', file, result.error));
+        continue;
       }
 
       if (multipleFiles) {
@@ -184,7 +189,7 @@ export const tailCommand: ShellCommand = {
       outputs.push('\x1b[90m[tail -f simulated - press Ctrl+C to stop]\x1b[0m');
     }
 
-    return { output: outputs.join('\n'), exitCode: 0 };
+    return { output: outputs.join('\n'), ...mitFehlern(errors) };
   },
 
   getCompletions(partial: string, ctx: CompletionContext): Completion[] {
@@ -217,7 +222,7 @@ export const lessCommand: ShellCommand = {
     const file = args.positional[0];
     const result = ctx.vfs.readFile(file);
     if (!result.ok) {
-      return { output: '', exitCode: 1, error: result.error };
+      return { output: '', exitCode: 1, error: lesefehler('less', file, result.error) };
     }
 
     return {
@@ -265,7 +270,7 @@ export const wcCommand: ShellCommand = {
       if (showAll || showWords) parts.push(c.words.toString().padStart(7));
       if (showAll || showBytes) parts.push(c.bytes.toString().padStart(7));
       if (showChars) parts.push(c.chars.toString().padStart(7));
-      if (name) parts.push(` ${name}`);
+      if (name) parts.push(name);
       return parts.join(' ');
     }
 
@@ -280,12 +285,14 @@ export const wcCommand: ShellCommand = {
     }
 
     const outputs: string[] = [];
+    const errors: string[] = [];
     let totalLines = 0, totalWords = 0, totalBytes = 0, totalChars = 0;
 
     for (const file of args.positional) {
       const result = ctx.vfs.readFile(file);
       if (!result.ok) {
-        return { output: '', exitCode: 1, error: result.error };
+        errors.push(lesefehler('wc', file, result.error));
+        continue;
       }
 
       const c = count(result.value);
@@ -301,7 +308,7 @@ export const wcCommand: ShellCommand = {
       outputs.push(formatCounts({ lines: totalLines, words: totalWords, bytes: totalBytes, chars: totalChars }, 'total'));
     }
 
-    return { output: outputs.join('\n'), exitCode: 0 };
+    return { output: outputs.join('\n'), ...mitFehlern(errors) };
   },
 
   getCompletions(partial: string, ctx: CompletionContext): Completion[] {

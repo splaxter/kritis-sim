@@ -1286,7 +1286,22 @@ export class ShellEngine implements ShellEngineInterface {
 
   /** Expand a glob pattern to matching paths, preserving the directory prefix. */
   private expandGlob(token: string): string[] {
-    const matches = this.getVfs().glob(token);
+    // `*/` meint nur Ordner und behaelt den Schraegstrich.
+    if (this.state.type === 'bash' && /[^/]\/$/.test(token)) {
+      const ordner = this.expandGlob(token.slice(0, -1)).filter(p => this.getVfs().isDirectory(p));
+      return ordner.length > 0 ? ordner.map(p => `${p}/`) : [token];
+    }
+    let matches = this.getVfs().glob(token);
+    if (this.state.type === 'bash') {
+      // Gross und klein zaehlen, und `*` meint keine versteckten Dateien.
+      const muster = token.slice(token.lastIndexOf('/') + 1);
+      const re = new RegExp(`^${muster.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
+      matches = matches.filter(m => {
+        const name = this.getVfs().basename(m);
+        return re.test(name) && (muster.startsWith('.') || !name.startsWith('.'));
+      });
+      if (matches.length === 0) return [token];
+    }
     // VFS.glob returns the original pattern unchanged when nothing matches;
     // in that case bash leaves the literal pattern in place.
     if (matches.length === 1 && matches[0] === token) {

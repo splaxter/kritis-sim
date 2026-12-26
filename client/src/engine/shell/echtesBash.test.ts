@@ -253,6 +253,39 @@ const ECHT: [string, string, boolean][] = [
   ["seq 3", "1\n2\n3", true],
   ["seq 2 4", "2\n3\n4", true],
   ["seq 1 2 7", "1\n3\n5\n7", true],
+  // ls -d, basename, dirname, Lesefehler, Platzhalter
+  ["mkdir -p d/u; echo x > d/i.txt; ls -d d", "d", true],
+  ["mkdir d; ls -d d a.txt | cat", "a.txt\nd", true],
+  ["mkdir d dd; ls -d d*/ | cat", "d/\ndd/", true],
+  ["mkdir d; ls -d d/", "d/", true],
+  ["ls -d .", ".", true],
+  ["ls -d", ".", true],
+  ["mkdir d; echo x > d/i.txt; ls d/i.txt", "d/i.txt", true],
+  ["mkdir d; echo x > d/i.txt; ls d/*.txt | xargs cat", "x", true],
+  ["mkdir d; echo x > d/i.txt; ls d a.txt", "a.txt\n\nd:\ni.txt", true],
+  ["ls fehlt a.txt 2>/dev/null", "a.txt", false],
+  ["basename /a/b/c.txt", "c.txt", true],
+  ["basename /a/b/c.txt .txt", "c", true],
+  ["basename c.txt", "c.txt", true],
+  ["basename /a/b/", "b", true],
+  ["basename /", "/", true],
+  ["basename .txt .txt", ".txt", true],
+  ["basename 'a b/c d'", "c d", true],
+  ["dirname /a/b/c.txt", "/a/b", true],
+  ["dirname c.txt", ".", true],
+  ["dirname /a", "/", true],
+  ["dirname a/b/", "a", true],
+  ["dirname /", "/", true],
+  ["for f in *.txt; do echo \"$(basename \"$f\" .txt).bak\"; done", "a.bak\nohne.bak", true],
+  ["find . -name '*.log' -exec basename {} \\;", "b.log", true],
+  ["ls *.log | xargs -n 1 basename", "b.log", true],
+  ["head -n 1 fehlt a.txt 2>/dev/null", "==> a.txt <==\neins", false],
+  ["tail -n 1 fehlt a.txt 2>/dev/null", "==> a.txt <==\ndrei", false],
+  ["wc -l fehlt a.txt 2>/dev/null", "3 a.txt\n3 total", false],
+  ["wc -l a.txt b.log", "3 a.txt\n3 b.log\n6 total", true],
+  ["cut -c1 fehlt a.txt 2>/dev/null", "e\nz\nd", false],
+  ["echo x > .versteckt; echo *.txt; echo .v*", "a.txt ohne.txt\n.versteckt", true],
+  ["echo x > Gross.txt; echo g*", "g*", true],
 ];
 
 const linux = (mehr: Partial<Parameters<typeof createShellFromContext>[0]> = {}) =>
@@ -420,6 +453,31 @@ describe('sed im Spiel', () => {
     const sh = linux();
     sh.execute("sed -i '2s/.*/neu/' a.txt");
     expect(sh.execute('cat a.txt').output).toBe('eins\nneu\ndrei\n');
+  });
+});
+
+describe('Fehler tragen den Namen des Befehls, der scheitert', () => {
+  // Wortlaut der GNU-Werkzeuge; das Mac-Bash daneben formuliert anders.
+  it.each([
+    ['head fehlt', "head: cannot open 'fehlt' for reading: No such file or directory"],
+    ['tail fehlt', "tail: cannot open 'fehlt' for reading: No such file or directory"],
+    ['head /etc', "head: error reading '/etc': Is a directory"],
+    ['wc -l fehlt', 'wc: fehlt: No such file or directory'],
+    ['cut -c1 fehlt', 'cut: fehlt: No such file or directory'],
+    ['uniq fehlt', 'uniq: fehlt: No such file or directory'],
+    ['less fehlt', 'fehlt: No such file or directory'],
+    ['ls fehlt', "ls: cannot access 'fehlt': No such file or directory"],
+    ['ls -d fehlt', "ls: cannot access 'fehlt': No such file or directory"],
+    ['basename', 'basename: missing operand'],
+  ])('%s', (zeile, fehler) => {
+    const r = linux().execute(zeile);
+    expect(r.error).toBe(fehler);
+    expect(r.exitCode).not.toBe(0);
+  });
+
+  it('ls -ld zeigt den Ordner selbst', () => {
+    expect(linux().execute('ls -ld /etc').output).toMatch(/^d\S+ .*\/etc/);
+    expect(linux().execute('ls -ld /etc').output.split('\n')).toHaveLength(1);
   });
 });
 
