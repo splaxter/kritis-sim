@@ -10,7 +10,8 @@ export default {
           'bg-highlight': '#2a2a2a',
           green: '#00ff00',
           'green-dim': '#00aa00',
-          'green-muted': '#006600',
+          // Leise, aber lesbar: 4,5:1 auf bg-secondary (e2e/lesbarkeit.spec.ts).
+          'green-muted': '#009900',
           warning: '#ffaa00',
           danger: '#ff4444',
           success: '#44ff44',

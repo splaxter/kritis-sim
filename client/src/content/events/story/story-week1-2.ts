@@ -17,13 +17,13 @@ export const storyWeek1to2Events: GameEvent[] = [
     image: '/images/events/evt_erster_arbeitstag.webp',
     description: `Dein erster Tag bei WARM. {chef} blickt kurz von seinem Bildschirm auf. "Willkommen, {player}." Dann gibt er dir gleich zwei Aufgaben:
 
-"Der Docusnap-Server muss mal geprüft werden, der scannt seit Wochen nicht mehr richtig. Und das WLAN im grossen Besprechungsraum spinnt - die {gf} hat sich schon beschwert."
+"Der Docusnap-Server muss mal geprüft werden, der scannt seit Wochen nicht mehr richtig. Und das WLAN im großen Besprechungsraum spinnt - die {gf} hat sich schon beschwert."
 
 Er schaut auf die Uhr. "Ich muss zu einem Termin. Fang einfach an."
 
 Jens sitzt am Schreibtisch nebenan und tippt konzentriert.`,
     involvedCharacters: ['chef', 'kollege', 'gf'],
-    mentorNote: 'Am ersten Tag: Frag deinen Kollegen. Er kennt die Prioritäten besser als der Chef sie kommuniziert. Ausserdem baust du so früh eine wichtige Beziehung auf.',
+    mentorNote: 'Am ersten Tag: Frag deinen Kollegen. Er kennt die Prioritäten besser als der Chef sie kommuniziert. Außerdem baust du so früh eine wichtige Beziehung auf.',
     choices: [
       {
         id: 'docusnap_first',
@@ -69,7 +69,7 @@ Auf einem Post-it steht: "NICHT ANFASSEN!!! - M.K. 2019"
 
 Jens kommt vorbei: "Ja, das ist... historisch gewachsen." Er sagt es ohne zu lächeln.`,
     involvedCharacters: ['kollege'],
-    mentorNote: 'Fotodokumentation am ersten Tag ist Gold wert. Du glaubst nicht, wie schnell du vergisst, wie es vorher aussah. Ausserdem: Wenn du etwas kaputt machst, hast du Beweis, dass es vorher schon Chaos war.',
+    mentorNote: 'Fotodokumentation am ersten Tag ist Gold wert. Du glaubst nicht, wie schnell du vergisst, wie es vorher aussah. Außerdem: Wenn du etwas kaputt machst, hast du Beweis, dass es vorher schon Chaos war.',
     choices: [
       {
         id: 'document_now',
@@ -121,7 +121,7 @@ Du hast Admin-Rechte im Active Directory. Ein Passwort-Reset dauert 30 Sekunden.
 
 Aber: Es gibt keinen dokumentierten Prozess für Passwort-Resets. Keine Identitätsprüfung, keine Freigabe.`,
     involvedCharacters: ['chef'],
-    mentorNote: 'Passwortreset-Prozess dokumentieren ist langweilig, spart aber hunderte Stunden im Jahr. Wichtig: Identität verifizieren (Rückruf auf bekannte Nummer), neues Passwort sicher übermitteln, Aenderung bei nächstem Login erzwingen.',
+    mentorNote: 'Passwortreset-Prozess dokumentieren ist langweilig, spart aber hunderte Stunden im Jahr. Wichtig: Identität verifizieren (Rückruf auf bekannte Nummer), neues Passwort sicher übermitteln, Änderung bei nächstem Login erzwingen.',
     choices: [
       {
         id: 'reset_now',
@@ -139,7 +139,7 @@ Aber: Es gibt keinen dokumentierten Prozess für Passwort-Resets. Keine Identit�
         id: 'process_first',
         text: 'Erst Prozess erstellen, dann zurücksetzen',
         effects: { compliance: 10, relationships: { fachabteilung: -10, chef: 5 }, stress: 8 },
-        resultText: 'Du nimmst dir 30 Minuten, um einen kurzen Prozess zu schreiben: Rückruf zur Verifizierung, temporäres Passwort per Telefon, Aenderungszwang. Frau Müller ist genervt, aber es ist richtig.',
+        resultText: 'Du nimmst dir 30 Minuten, um einen kurzen Prozess zu schreiben: Rückruf zur Verifizierung, temporäres Passwort per Telefon, Änderungszwang. Frau Müller ist genervt, aber es ist richtig.',
         choiceTags: ['thorough', 'compliant'],
         setsFlags: ['password_process_created'],
         teachingMoment: 'Ein dokumentierter Prozess schützt dich und die Organisation. Bei einem Audit ist "Ich habs halt gemacht" keine Antwort.',
@@ -171,7 +171,7 @@ Der letzte vollständige Scan war vor 6 Monaten. Die AD-Integration fehlt. Compl
 
 Du schaust auf deinen Kalender. Diese Woche hast du schon drei eskalierte Tickets.`,
     involvedCharacters: ['chef'],
-    mentorNote: 'Docusnap Inventarisierung mit AD-Integration und geplanten Scans ist das Fundament für jede KRITIS-Prüfung. Einmal richtig einrichten, dann läuft es. Tipp: Discovery-Scans ausserhalb der Kernarbeitszeit planen - sie erzeugen Netzwerklast.',
+    mentorNote: 'Docusnap Inventarisierung mit AD-Integration und geplanten Scans ist das Fundament für jede KRITIS-Prüfung. Einmal richtig einrichten, dann läuft es. Tipp: Discovery-Scans außerhalb der Kernarbeitszeit planen - sie erzeugen Netzwerklast.',
     choices: [
       {
         id: 'full_setup',
@@ -233,7 +233,7 @@ Was tust du?`,
         id: 'tell_chef',
         text: 'Sofort {chef} informieren',
         effects: { relationships: { chef: 5 }, compliance: 5 },
-        resultText: '{chef} nickt ernst. "Gut, dass du das gefunden hast. Ich spreche mit dem Kaemmerer - das muss ins nächste Budget." Er scheint nicht überrascht zu sein.',
+        resultText: '{chef} nickt ernst. "Gut, dass du das gefunden hast. Ich spreche mit dem Kämmerer - das muss ins nächste Budget." Er scheint nicht überrascht zu sein.',
         choiceTags: ['honest', 'proper_channel'],
         setsFlags: ['license_issue_reported'],
         teachingMoment: 'Probleme früh melden gibt Zeit, sie zu lösen, bevor sie eskalieren.',

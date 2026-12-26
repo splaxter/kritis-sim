@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AsciiFrame } from '../TerminalUI';
+import { beiMausbewegung } from '../../hooks/mausauswahl';
 
 interface NewGameSelectModalProps {
   onSelectSimulation: () => void;
@@ -138,7 +139,7 @@ export function NewGameSelectModal({
                     type="button"
                     aria-pressed={selected}
                     onClick={index === 0 ? onSelectSimulation : onSelectStory}
-                    onMouseEnter={() => selectOption(index)}
+                    onMouseMove={beiMausbewegung(() => selectOption(index))}
                     onFocus={() => selectOption(index)}
                     className={`group relative min-h-52 overflow-hidden border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-terminal-green focus-visible:ring-offset-2 focus-visible:ring-offset-black ${
                       selected
@@ -146,7 +147,7 @@ export function NewGameSelectModal({
                         : 'border-terminal-border bg-black/20 hover:border-terminal-info hover:bg-terminal-info/5'
                     }`}
                   >
-                    <div className="absolute right-3 top-1 font-mono text-5xl font-bold text-terminal-green/10">
+                    <div aria-hidden="true" className="absolute right-3 top-1 font-mono text-5xl font-bold text-terminal-green/10">
                       {experience.index}
                     </div>
                     <div className="relative flex h-full flex-col">
@@ -166,7 +167,7 @@ export function NewGameSelectModal({
                       <p className="text-sm leading-relaxed text-terminal-green-dim">
                         {experience.description}
                       </p>
-                      <div className="mt-auto border-t border-terminal-border/70 pt-3 text-xs text-terminal-green-muted">
+                      <div className="mt-auto border-t border-terminal-border/70 pt-3 text-xs text-terminal-green-dim">
                         {experience.meta}
                       </div>
                     </div>

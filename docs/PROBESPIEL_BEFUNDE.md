@@ -163,6 +163,38 @@ Kein einziger davon war ein Fehler der App:
 
 ---
 
+## Runde 6 — 24.12.2026: gespielt wie ein Neuling
+
+Einsteigermodus bis Woche 2, drei Story-Tage, Lernbereich bis Lektion 1.
+
+**Behoben:**
+- **Tasten wirkten durch Dialoge hindurch.** Enter auf „Run fortsetzen" traf
+  dahinter eine Entscheidung, und der Dialog blieb offen; `S` dann Enter
+  speicherte und waehlte zugleich Antwort 1.
+- **Das erste Tutorial bestrafte Neugier.** `ls` zeigte vier Ordner, nur der im
+  Hinweis genannte liess sich betreten; `ls -la` sah aus wie `ls`.
+- **`pwdd` galt als `pwd`** — vorbereitete Befehle passten per blossem Praefix.
+- **`[A]`, `[H]` und `[ESC]` standen nur da.** Szenariokarten hatten gar keine
+  Tastatur, xterm verschluckte Escape.
+- **Der Story-Text steckte in einem 280-px-Kasten** (erste Karte: 536 px
+  Inhalt), ohne Scroll-Hinweis; „[M] Sound" lag ueber der dritten Antwort. Jetzt
+  scrollt die Seite, `e2e/story-text.spec.ts` misst vier Formate.
+- **`**fett**`, Backticks und Code-Zaeune standen roh im Text.** Spieltexte laufen
+  jetzt durch `components/NarrativeText`; Absaetze in Ergebnistexten bleiben
+  dabei erhalten.
+- **„Auswirkungen" nannte Zahlen aus dem Inhalt, nicht die gebuchten.** Es
+  fehlten Modus-Multiplikator und Skillgewinn der geloesten Aufgabe. Jetzt wird
+  die Differenz vorher/nachher gemessen (`engine/effektDifferenz.ts`).
+- **`useGuiLevel` startete seinen Timer in einem State-Updater** — unter
+  StrictMode (nur Dev) wurde die Belohnung doppelt gebucht.
+- **15 Terminal-Level starteten ohne Auftrag im Aufgabenfeld**, darunter
+  Lektion 1 und alle vier Einsteiger-Tutorials. `engine/auftragImTerminal.test.ts`
+  prueft den ganzen Bestand.
+- **Jens' Tipps zeigten rohe Backticks und ein doppeltes 💡.** Beides erledigt
+  `engine/hinweisText.ts`; Befehle stehen jetzt fett.
+
+---
+
 ## Was sauber war
 
 Ein Nichtbefund ist auch ein Ergebnis — und er sagt, wo nicht mehr gesucht
@@ -196,16 +228,126 @@ sie nicht nochmal Zeit kosten:
 
 ---
 
+## Erledigt seit der letzten Runde
+
+- **Die gedosten Fälle sind weg.** Es waren sechzehn, nicht fünfzehn — der
+  Eintrag oben sprach von „AMSE (6) und dem Rest von KRITIS", und der Rest von
+  KRITIS sind zehn Fälle. Alle 23 Terminal-Szenarien der Packs
+  arbeiten jetzt mit echtem Zustand; vorgefertigte Ausgaben auf Befehlsmuster
+  gibt es in keinem Pack mehr. Dabei kam ein Befund heraus, den keine der
+  bisherigen Sichtungen finden konnte, weil er nur auf Windows-Level wirkte:
+  `Test-NetConnection` hatte eine kleine feste Porttabelle und fiel für alles
+  außerhalb auf `Math.random() > 0.5` zurück. Zwei Messungen desselben Ports
+  konnten sich widersprechen — in einem Level, dessen ganzer Zweck der Beweis
+  gegenüber einem Dienstleister ist. Die Gegenprobe steht in
+  `netzwerk.test.ts`: zwölf Messungen, eine Antwort.
+  Zwei kleinere aus derselben Ecke: `Stop-Process` meldete Erfolg, ohne etwas
+  zu ändern (der „beendete" Prozess stand beim nächsten `Get-Process` wieder
+  da), und eine Windows-Arbeitsstation zeigte als offene Sockets die
+  Linux-Grundausstattung an — sshd, apache2, mysqld.
+
+- **Der Modal-Vertrag galt für vier von fünf.** „Arrows/Enter/Escape treiben
+  alle Modale, mit Fokusfalle" stand in CLAUDE.md und wurde je Modal in dessen
+  eigenem Test geprüft — und genau deshalb fiel nicht auf, dass eines den
+  Vertrag gar nicht kennt. Das `SaveLoadModal` hatte nur Escape: kein
+  `role="dialog"`, keinen Namen, keinen Fokus im Modal, keine Falle, keine
+  Rückgabe. Wer „Spielstand laden" mit der Tastatur öffnete, sah das Modal und
+  tabbte durch das Menü DAHINTER; die Pfeiltasten färbten derweil eine Zeile
+  im Modal ein. Auge und Tastatur in zwei verschiedenen Räumen.
+  Dieselbe Klasse wie bei den Listen im Windows-Level, eine Ebene höher:
+  Die Speicherplätze waren eingefärbte `div`s ohne Rolle und ohne Zustand.
+  Der Wächter ist jetzt eine Reihe über den ganzen Bestand
+  (`components/modalVertrag.browser.test.tsx`), kein weiterer Einzeltest —
+  beim ersten Lauf 4 rot von 26.
+
+- **Im Level stand die Statistik vor dem Auftrag.** Auf 1280×800 begannen
+  Terminal und Windows-Level erst bei 341 px, weil Skills und Beziehungen offen
+  darüber lagen. Im Level sind sie jetzt auf jeder Breite eingeklappt (Beginn
+  bei 211 px); beim Entscheiden bleiben sie auf dem Desktop offen, Stress,
+  Budget, Compliance und Warnungen immer. Der Auftragstext im Terminal hatte
+  2,4:1 Kontrast (`green-muted` auf `bg-secondary`), jetzt über 4,5:1.
+  Gemessen in `e2e/level-hat-vorrang.spec.ts`. Der Rest der Klasse
+  steht im nächsten Punkt.
+
+- **Leiser Text war unlesbarer Text.** `green-muted` (#006600) stand an rund 90
+  Stellen, der Story-Modus hatte dasselbe Dunkel als `green/40` und `green/50`.
+  Der Farbwert ist zentral auf #009900 gehoben, die Transparenzen auf `/70`.
+  `e2e/lesbarkeit.spec.ts` misst zwölf Bildschirme: vorher elf mit Text unter
+  4,5:1, jetzt keiner. Auf hervorgehobenem Grund (`bg-highlight`) reicht
+  `green-muted` nicht, dort gehört `green-dim` hin.
+
+- **Ein ruhender Mauszeiger wählte aus.** Erschien ein Bildschirm unter dem
+  Zeiger, feuerte `mouseenter`, und Enter traf die Option unter der Maus: im
+  Hauptmenü nachgestellt (Lernbereich statt Neues Spiel). Karten, Menü und die
+  drei Auswahlfenster nutzen jetzt `hooks/mausauswahl.ts`, das eine echte
+  Bewegung verlangt. Gespielt in `e2e/ruhende-maus.spec.ts`.
+
+- **Text frei auf dem Bild.** „Kapitel 1", der Sound-Hinweis und die
+  Statusleiste im Story-Modus hingen vom Hintergrundbild ab (1,3:1 bis 3,8:1
+  auf hellem Bild). Sie haben jetzt dunklen Grund, und `e2e/lesbarkeit.spec.ts`
+  rechnet dort mit Weiß statt Schwarz.
+
+- **[ESC] warf eine angefangene Terminal-Aufgabe ohne Rückfrage weg.** Sobald
+  getippt wurde, fragt ein Dialog nach; Enter und Escape bleiben in der Aufgabe,
+  die angefangene Zeile bleibt stehen. Ein unberührtes Terminal schließt sofort.
+  Windows-Level fragen genauso, sobald etwas angeklickt oder eingegeben wurde;
+  [ESC] in einem offenen Menü schließt dort nur das Menü.
+
+- **Dialoge ließen den Text dahinter durchscheinen.** Der gemeinsame Rahmen
+  (`AsciiFrame`) hatte keinen eigenen Grund. Er ist jetzt deckend, und
+  `e2e/lesbarkeit.spec.ts` meldet jeden Dialogtext ohne deckenden Grund.
+
+- **Kampagnen-Nummern sprangen von 1 auf 3.** Die geheime Kampagne trug die 2.
+  Die offenen zählen jetzt durch, die geheime steht dahinter. Das Kataster
+  schickte Einsteiger für Terminal-Grundlagen in Kampagne 1, die kein einziges
+  Terminal-Level hat; genannt wird jetzt die Einsteiger-Simulation. Beides
+  bewacht `campaignMenu.test.ts`.
+
+- **„Aenderung", „Kaemmerer", „weiss", „Massnahme".** Rund 90 Stellen. Die
+  Rechtschreibwache las nur `content/` und kannte weder diese Wörter noch ss
+  statt ß; sie prüft jetzt alle Texte im Client. ASCII bleiben Pfade, Kennungen
+  und getippte Berichtsfelder. Eine Dateisumme in KRITIS-SC-006 hing am Text
+  und wurde nachgerechnet.
+
+- **Sprüche passten nicht zur Szene.** Die Szenariokarte würfelte einen
+  Standardspruch der Figur, auch wenn sie gar nicht dabei war. Jetzt trägt das
+  Szenario seinen Satz selbst (`npcBark`); wer fehlt, schweigt.
+
+- **Terminal-Meldungen waren zu dunkel.** Fehler standen mit 3,4:1 da, der
+  Start-Tipp mit 2,7:1. xterm hält jetzt mindestens 4,5:1 ein. Übersehen
+  wurde es, weil `e2e/lesbarkeit.spec.ts` das Terminal ausließ. Die Wache misst
+  jetzt auch Impressum, Datenschutz, je ein Level pro Windows-App, beide Shells,
+  die drei Abspänne und die Niederlage; dort war sonst nichts zu beanstanden.
+
+- **Der Lauf endete nicht, wenn er enden sollte.** „Weiter" auf dem Ergebnis
+  meldete die Niederlage und setzte sofort wieder den nächsten Tag. Mit
+  Compliance 0 % spielte man einfach weiter, ebenso nach dem letzten Tag. Nur der echte Browser zeigte das;
+  bewacht in `e2e/lesbarkeit.spec.ts` („Laufende").
+
+- **Burnout war nicht erreichbar, und Warnungen kamen zu spät.** Stress ist bei
+  100 gedeckelt, und die Nacht baute ihn vor der Prüfung ab. Geprüft wird jetzt
+  vorher (`finishDay`). In je 1000 simulierten Läufen trifft das gute Spieler in
+  höchstens 0,2 % der Fälle, nachlässige in 23 % (Standard) und 58 % (KRITIS).
+  Dazu warnt das Spiel zweistufig, auch im Story-Modus, wo die Warnung fehlte.
+
+- **Blinkender Text.** „KRITISCH" und die Burnout-Warnung blendeten auf halbe
+  Deckkraft ab, auch bei reduzierten Animationen. Jetzt pulsiert nur noch das
+  Zeichen daneben, und mit der Systemeinstellung steht alles still.
+
+- **Fehlende Porträts lösten eine Anfrageschleife aus.** Die Bilddateien gab es
+  nie; ein Feld stellte 780 Anfragen in 3 Sekunden und zeigte „...". Jetzt
+  stehen dort die Textporträts, ohne Bildanfrage.
+
 ## Offen — hier weitersuchen
 
-- **Fokusfallen in den Modalen.** Ob der Fokus im Modal bleibt und Escape
-  sauber schließt, ist für die Menü-Modale teilweise getestet, für die
-  Level-Ansicht gar nicht.
 - **Nutzertest mit Terminal-Einsteigern.** Steht seit PR #20 offen und wird von
   keiner Sichtung ersetzt: Sie prüfen Erreichbarkeit, nicht Gefühl.
-- **Die gedosten Fälle.** Von 23 Terminal-Szenarien in den Packs arbeiten erst
-  8 mit echten Zustandszielen; AMSE (6) und der Rest von KRITIS sind weiterhin
-  vorgefertigte Ausgaben.
-- **Layout-Flake in Playwright.** Unter hoher Maschinenlast laufen jsdom- und
-  Layout-Tests in Zeitüberschreitungen. Beim nächsten Auftreten unter normaler
-  Last anhand des Traces untersuchen.
+- **Last-Flake in den jsdom-Tests — jetzt mit Zahl.** Zweimal in dieser Runde
+  aufgetreten, beide Male bei einer Lastkennzahl zwischen 180 und 237 (eine
+  laufende virtuelle Maschine zog dauerhaft 100 % einer Kernleistung).
+  Betroffen sind ausschließlich die `WindowsLevel`-Spezifikationen und
+  `App.menuKeyboard`: Einzellaufzeiten von 15 bis 47 Sekunden gegen ein
+  Zeitlimit von 15 Sekunden — reine Überschreitungen, keine
+  Zusicherungsfehler. Dieselben Dateien allein gefahren: grün. Damit ist die
+  Frage beantwortet, und es bleibt eine Betriebsnotiz statt eines Befundes:
+  **Unter Last über ~50 sind diese Messungen wertlos, nicht rot.**

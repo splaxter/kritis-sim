@@ -57,7 +57,9 @@ export function AsciiFrame({
   const displayIcon = icon || styles.icon;
 
   return (
-    <div className={`font-mono ${className}`}>
+    // Deckender Grund: Der Rahmen traegt die Dialoge, und deren abgedunkelter
+    // Hintergrund liess den Text dahinter durch die Schrift schimmern.
+    <div className={`bg-terminal-bg font-mono ${className}`}>
       {/* Top border. The ═ runs are decorative fillers meant to be CLIPPED at
           the frame width — box-drawing chars offer no line-break opportunity,
           so without min-w-0 (flex items floor at their content width) plus
@@ -137,7 +139,7 @@ export function AsciiBox({
   );
 }
 
-// Alert banner with blinking effect
+// Alert banner; with `blinking` only the marker in front pulses
 interface AlertBannerProps {
   message: string;
   level: 'info' | 'warning' | 'critical';
@@ -163,9 +165,10 @@ export function AlertBanner({
 
   return (
     <div
-      className={`font-mono border-2 p-2 ${levelStyles[level]} ${blinking ? 'animate-pulse' : ''}`}
+      className={`font-mono border-2 p-2 ${levelStyles[level]}`}
     >
       <div className="flex items-center gap-2">
+        {blinking && <span aria-hidden="true" className="animate-pulse">●</span>}
         <span className="font-bold">{levelIcons[level]}</span>
         <span>{message}</span>
       </div>

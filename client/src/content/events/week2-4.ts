@@ -24,7 +24,7 @@ Wie reagierst du?`,
     choices: [
       {
         id: 'plug_in',
-        text: 'Den Stick an deinen Rechner anschliessen',
+        text: 'Den Stick an deinen Rechner anschließen',
         effects: {
           stress: 30,
           skills: { security: -5 },
@@ -33,7 +33,7 @@ Wie reagierst du?`,
         resultText:
           'Du steckst den Stick ein. Dein Virenscanner schlägt sofort Alarm - der Stick enthält Malware! {chef} ist nicht begeistert: "Das ist IT-Security 101. Niemals fremde USB-Sticks einstecken!"',
         teachingMoment:
-          'USB-Sticks können Malware enthalten und sind ein klassischer Social-Engineering-Vektor. Niemals unbekannte Sticks an Produktivsysteme anschliessen.',
+          'USB-Sticks können Malware enthalten und sind ein klassischer Social-Engineering-Vektor. Niemals unbekannte Sticks an Produktivsysteme anschließen.',
         setsFlags: ['usb_malware_incident'],
       },
       {
@@ -148,7 +148,7 @@ Was tust du?`,
         resultText:
           'Der Neustart unterbricht kurz ALLE Verbindungen. Die Leitstelle meldet sich verärgert - für 30 Sekunden war die Wasserversorgung ohne Monitoring. Das darf bei KRITIS nicht passieren!',
         teachingMoment:
-          'Bei kritischer Infrastruktur: Niemals ungeplant neustarten. Jede Aenderung muss durchdacht sein.',
+          'Bei kritischer Infrastruktur: Niemals ungeplant neustarten. Jede Änderung muss durchdacht sein.',
         setsFlags: ['unplanned_restart'],
       },
     ],
@@ -212,6 +212,7 @@ Vlan    Mac Address       Type        Ports
           effects: { relationships: { kollegen: 10 }, stress: -5 },
         },
       ],
+      taskText: 'Im VLAN der Wasserwerke stimmt etwas nicht. Finde am Switch die Ursache: Was blockiert, und welches Gerät hängt an welchem Port?',
       hints: [
         'Tipp: LLDP kann dir zeigen, was wo angeschlossen ist.',
         'Tipp: Bei blinkenden roten LEDs könnte Spanning Tree einen Loop blockieren.',
@@ -241,7 +242,7 @@ im Rahmen unserer regelmäßigen Überprüfungen möchten wir Sie auf eine bevor
 
 Prüfungstermin: In 4 Wochen"
 
-{chef} schaut dich an: "Das wird spannend. Weisst du, wo unsere Lizenzdokumentation ist?"`,
+{chef} schaut dich an: "Das wird spannend. Weißt du, wo unsere Lizenzdokumentation ist?"`,
     involvedCharacters: ['chef', 'kaemmerer'],
     choices: [
       {
@@ -281,13 +282,13 @@ Prüfungstermin: In 4 Wochen"
       },
       {
         id: 'call_kaemmerer',
-        text: 'Den Kaemmerer kontaktieren - er müsste die Rechnungen haben',
+        text: 'Den Kämmerer kontaktieren - er müsste die Rechnungen haben',
         effects: {
           relationships: { kaemmerer: 5 },
           stress: 5,
         },
         resultText:
-          '{kaemmerer} schickt dir einen Stapel PDFs. "Hier sind alle Rechnungen seit 2019. Viel Spass beim Sortieren." Immerhin ein Anfang.',
+          '{kaemmerer} schickt dir einen Stapel PDFs. "Hier sind alle Rechnungen seit 2019. Viel Spaß beim Sortieren." Immerhin ein Anfang.',
         setsFlags: ['kaemmerer_license_docs'],
       },
     ],
@@ -341,7 +342,7 @@ Henry meint: "Das passiert manchmal. Aber bei KRITIS sollten wir das schnell fix
       },
       {
         id: 'new_storage_request',
-        text: 'Sofort neuen Storage beim Kaemmerer beantragen',
+        text: 'Sofort neuen Storage beim Kämmerer beantragen',
         effects: {
           relationships: { kaemmerer: -10 },
           stress: 15,
@@ -415,6 +416,7 @@ drwxr-xr-x 2 root root 4096 Jan 10 2023 srv-test-2023/`,
           effects: { stress: -5 },
         },
       ],
+      taskText: 'Das Backup-Ziel ist voll. Finde heraus, was dort den Platz belegt, und schaffe Platz für das nächste Backup.',
       hints: [
         'Tipp: df zeigt den freien Speicherplatz an.',
         'Tipp: du zeigt an, welche Verzeichnisse wie viel Platz belegen.',
@@ -583,14 +585,14 @@ Wie reagierst du?`,
 
 Du prüfst die Firewall-Regeln und Netzwerkpläne. Dabei fällt dir auf: Die Steuerungssysteme für die Wasseraufbereitung sind im SELBEN VLAN wie die Büro-PCs.
 
-Das ist ein schwerwiegender Compliance-Verstoss.
+Das ist ein schwerwiegender Compliance-Verstoß.
 
 Wie gehst du vor?`,
     involvedCharacters: ['chef', 'kaemmerer'],
     choices: [
       {
         id: 'document_fix_plan',
-        text: 'Das Problem dokumentieren und einen Massnahmenplan erstellen',
+        text: 'Das Problem dokumentieren und einen Maßnahmenplan erstellen',
         effects: {
           skills: { netzwerk: 5, security: 5 },
           compliance: 10,
@@ -600,7 +602,7 @@ Wie gehst du vor?`,
         resultText:
           'Du dokumentierst den Ist-Zustand und erstellst einen Plan zur VLAN-Trennung. {chef} ist beeindruckt von deiner Gründlichkeit.',
         teachingMoment:
-          'Bei Compliance-Prüfungen: Ehrlich dokumentieren, Massnahmen vorschlagen. Das BSI will Verbesserung sehen, nicht Perfektion.',
+          'Bei Compliance-Prüfungen: Ehrlich dokumentieren, Maßnahmen vorschlagen. Das BSI will Verbesserung sehen, nicht Perfektion.',
         setsFlags: ['vlan_fix_planned'],
       },
       {
@@ -616,7 +618,7 @@ Wie gehst du vor?`,
         resultText:
           'Du trennst die Netzwerke. Es gibt kurze Ausfälle in der Produktion, aber die Segmentierung ist jetzt korrekt. Die Fachabteilung ist nicht begeistert von der Unterbrechung.',
         teachingMoment:
-          'Aenderungen an kritischen Systemen immer mit Change Management. Notfall-Aenderungen nur bei akuter Gefahr.',
+          'Änderungen an kritischen Systemen immer mit Change Management. Notfall-Änderungen nur bei akuter Gefahr.',
       },
       {
         id: 'hide_problem',
@@ -695,7 +697,7 @@ Er scheint dich als Verbündeten zu sehen - oder vielleicht als Teil des Problem
           stress: 10,
         },
         resultText:
-          '{kollege} freut sich über die Solidarität. Aber irgendwie fühlt es sich falsch an, und du weisst, dass {chef} durchaus einen Punkt hatte.',
+          '{kollege} freut sich über die Solidarität. Aber irgendwie fühlt es sich falsch an, und du weißt, dass {chef} durchaus einen Punkt hatte.',
       },
       {
         id: 'suggest_talk',
@@ -824,9 +826,10 @@ C        95.23      4.77 FileSystem C:\\`,
           effects: { stress: -5 },
         },
       ],
+      taskText: 'Laufwerk C: ist zu 95 % voll. Finde die Datei, die den Platz belegt.',
       hints: [
         'Tipp: Get-ChildItem kann Dateien mit ihrer Größe anzeigen.',
-        'Tipp: Datenbank-Logs können sehr gross werden, wenn sie nicht richtig verwaltet werden.',
+        'Tipp: Datenbank-Logs können sehr groß werden, wenn sie nicht richtig verwaltet werden.',
       ],
     },
     tags: ['windows', 'storage', 'database', 'terminal', 'monitoring'],
@@ -911,7 +914,7 @@ Was sagst du?`,
     title: 'Haushaltsgespräche',
     description: `Du wirst zu einem Meeting mit {kaemmerer} eingeladen. Thema: IT-Budget für das nächste Quartal.
 
-{chef} bereitet dich vor: "Der Kaemmerer denkt, IT ist ein Kostenfaktor. Zeig ihm, dass wir Werte schaffen. Und - ganz wichtig - bleib ruhig, auch wenn er provoziert."
+{chef} bereitet dich vor: "Der Kämmerer denkt, IT ist ein Kostenfaktor. Zeig ihm, dass wir Werte schaffen. Und - ganz wichtig - bleib ruhig, auch wenn er provoziert."
 
 Im Meeting: {kaemmerer} schaut skeptisch auf deine Unterlagen.
 
@@ -935,14 +938,14 @@ Im Meeting: {kaemmerer} schaut skeptisch auf deine Unterlagen.
       },
       {
         id: 'compliance_argument',
-        text: 'Auf die BSI-Vorgaben und mögliche Bussgelder hinweisen',
+        text: 'Auf die BSI-Vorgaben und mögliche Bußgelder hinweisen',
         effects: {
           skills: { softSkills: 5 },
           relationships: { kaemmerer: 5 },
           budget: 15000,
         },
         resultText:
-          '{kaemmerer} mag keine Bussgelder. "Na gut, aber nur das Notwendigste. Ich genehmige 20.000 Euro. Den Rest müssen Sie nächstes Jahr wieder beantragen."',
+          '{kaemmerer} mag keine Bußgelder. "Na gut, aber nur das Notwendigste. Ich genehmige 20.000 Euro. Den Rest müssen Sie nächstes Jahr wieder beantragen."',
       },
       {
         id: 'defensive',
@@ -986,7 +989,7 @@ Du schaust auf das Monitoring: Der zentrale Virtualisierungshost zeigt rot. Alle
 
 {chef} kommt gerannt: "Was ist los?!"
 
-Dies ist dein erster grosser Ausfall. 150 Mitarbeiter können nicht arbeiten.`,
+Dies ist dein erster großer Ausfall. 150 Mitarbeiter können nicht arbeiten.`,
     involvedCharacters: ['chef', 'kollege'],
     choices: [
       {
@@ -1088,7 +1091,7 @@ Du prüfst den E-Mail-Header. Die Mail kam tatsächlich von eurem Mail-Server...
           stress: 10,
         },
         resultText:
-          'Du sperrst den Account. Die unmittelbare Gefahr ist gebannt. Aber wer weiss, was der Angreifer in der Zwischenzeit alles getan hat...',
+          'Du sperrst den Account. Die unmittelbare Gefahr ist gebannt. Aber wer weiß, was der Angreifer in der Zwischenzeit alles getan hat...',
         teachingMoment:
           'Account sperren ist der erste Schritt, aber nicht der letzte. Eine vollständige Analyse ist notwendig.',
       },
@@ -1149,7 +1152,7 @@ Er macht eine Pause.
           stress: -10,
         },
         resultText:
-          'Du sprichst offen über deine Unsicherheiten bei Netzwerk-Themen und den Umgang mit dem Kaemmerer. {chef} nickt. "Gute Selbstreflexion. Daran können wir arbeiten."',
+          'Du sprichst offen über deine Unsicherheiten bei Netzwerk-Themen und den Umgang mit dem Kämmerer. {chef} nickt. "Gute Selbstreflexion. Daran können wir arbeiten."',
         teachingMoment:
           'Selbstreflexion und Ehrlichkeit im Feedback zeigen Reife und Lernbereitschaft.',
       },
@@ -1171,7 +1174,7 @@ Er macht eine Pause.
           relationships: { chef: 10 },
         },
         resultText:
-          '{chef}: "Mehr Eigeninitiative bei Projekten. Du wartest oft auf Anweisungen. Und - arbeite an deinem Standing beim Kaemmerer."',
+          '{chef}: "Mehr Eigeninitiative bei Projekten. Du wartest oft auf Anweisungen. Und - arbeite an deinem Standing beim Kämmerer."',
         teachingMoment:
           'Proaktiv nach Feedback fragen zeigt Engagement und den Willen zur Verbesserung.',
       },

@@ -131,6 +131,7 @@ export const cloud365Scenarios: Scenario[] = [
     realWorldReference: 'Microsoft passt Azure-Preise regelmäßig an. April 2024 gab es z.B. 15% Erhöhung für bestimmte VM-Typen. Ohne eigenes Monitoring erfährt man das erst auf der Rechnung.',
     bsiReference: 'BSI IT-Grundschutz: OPS.2.2 Cloud-Nutzung',
     involvedNpcs: ['CLOUD365-MARTIN'],
+    npcBark: 'Gut, dass Sie anrufen! Ich wollte mich sowieso bei Ihnen melden.',
     tags: ['azure', 'costs', 'monitoring', 'budgeting'],
   },
   {
@@ -233,6 +234,7 @@ export const cloud365Scenarios: Scenario[] = [
     realWorldReference: 'Exchange-zu-M365-Migrationen scheitern häufig an Autodiscover-Konfiguration. Microsoft empfiehlt Hybrid-Deployment mit Extended-Koexistenz, aber das ist aufwändig.',
     bsiReference: 'BSI IT-Grundschutz: OPS.1.1.3 Patch- und Änderungsmanagement',
     involvedNpcs: ['CLOUD365-KEVIN'],
+    npcBark: 'Heute Abend liegen alle Postfächer in der Cloud, versprochen.',
     tags: ['exchange', 'migration', 'm365', 'email'],
   },
   {
@@ -275,6 +277,7 @@ export const cloud365Scenarios: Scenario[] = [
     realWorldReference: 'Microsoft aktiviert Security Defaults automatisch für Tenants ohne Conditional Access. Stand 2024 sind >50% aller M365-Tenants betroffen. Die Ankündigung kommt immer — aber wer liest schon das Message Center?',
     bsiReference: 'BSI IT-Grundschutz: ORP.4 Identitäts- und Berechtigungsmanagement',
     involvedNpcs: ['CLOUD365-KEVIN'],
+    npcBark: 'Da hat Microsoft etwas umgestellt, das waren nicht wir.',
     tags: ['mfa', 'security', 'azure-ad', 'defaults'],
   },
   {
@@ -358,6 +361,7 @@ export const cloud365Scenarios: Scenario[] = [
     realWorldReference: 'Teams-Telefonie ist ausgereift für Standard-Büro-Kommunikation. Aber Analog-Integration, Notruf, und Hochverfügbarkeit sind komplexe Themen die oft unterschätzt werden.',
     bsiReference: 'BSI IT-Grundschutz: NET.4.2 VoIP',
     involvedNpcs: ['CLOUD365-KEVIN', 'CLOUD365-MARTIN'],
+    npcBark: 'Wartet ab, bis ihr die Demo seht!',
     tags: ['teams', 'telephony', 'migration', 'requirements'],
   },
   {
@@ -462,6 +466,7 @@ export const cloud365Scenarios: Scenario[] = [
     realWorldReference: 'Microsoft Copilot-Rollouts haben 2024 mehrere Datenschutz-Vorfälle verursacht. Unternehmen entdeckten, dass ihre SharePoint-Berechtigungen seit Jahren falsch waren — Copilot machte es sichtbar.',
     bsiReference: 'BSI IT-Grundschutz: APP.6.1 Office-Produkte, CON.2 Datenschutz',
     involvedNpcs: ['CLOUD365-MARTIN', 'CLOUD365-KEVIN'],
+    npcBark: 'Da müssen Sie dabei sein, am besten gleich mit dem ganzen Haus!',
     tags: ['copilot', 'ai', 'privacy', 'permissions'],
   },
   {

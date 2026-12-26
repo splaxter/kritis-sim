@@ -71,7 +71,7 @@ export function parseLsOutput(output: string): { name: string; isDir: boolean }[
   for (const raw of output.split('\n')) {
     const line = raw.trimEnd();
     if (!line.trim()) continue;
-    if (/^total\s+\d+/.test(line)) continue;
+    if (/^(total|insgesamt)\s+\d/.test(line)) continue;
     if (line.trimStart().startsWith('#')) continue;
     if (/^\s*(Directory:|Mode\s|----)/.test(line)) continue;
 
@@ -229,17 +229,27 @@ export function seedVfsFromScenario(vfs: VirtualFilesystemInterface, input: Scen
   for (const seed of seeds) {
     if (seed.kind === 'file' && seed.content !== undefined) ensureFile(seed.path, seed.content);
   }
+  // Ein einfaches `ls` sagt nicht, was ein Ordner ist; ein `ls -la` desselben
+  // Verzeichnisses schon. Was IRGENDEINE Auflistung als Ordner ausweist, wird
+  // deshalb zuerst angelegt — sonst gewinnt die Reihenfolge im Level, und
+  // `cd scripts` meldet „Not a directory" fuer etwas, das `ls` gerade zeigte.
+  const inListing = (seed: SeedPath, name: string) => {
+    const dir = vfs.resolvePath(seed.path);
+    return dir.replace(/[/\\]$/, '') + (dir.includes('\\') ? '\\' : '/') + name;
+  };
+  for (const seed of seeds) {
+    if (seed.kind !== 'listing' || !seed.output) continue;
+    for (const entry of parseLsOutput(seed.output)) {
+      if (entry.isDir) ensureDir(inListing(seed, entry.name));
+    }
+  }
   for (const seed of seeds) {
     if (seed.kind === 'file' && seed.content === undefined) ensureFile(seed.path);
     else if (seed.kind === 'dir') ensureDir(seed.path);
     else if (seed.kind === 'listing' && seed.output) {
       ensureDir(seed.path);
-      const dir = vfs.resolvePath(seed.path);
-      const sep = dir.includes('\\') ? '\\' : '/';
       for (const entry of parseLsOutput(seed.output)) {
-        const full = dir.replace(/[/\\]$/, '') + sep + entry.name;
-        if (entry.isDir) ensureDir(full);
-        else ensureFile(full);
+        if (!entry.isDir) ensureFile(inListing(seed, entry.name));
       }
     }
   }

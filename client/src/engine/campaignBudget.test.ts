@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { allEvents } from '../content/events';
 import { getAllScenarios } from '../content/packs';
 import { getCampaign, listCampaigns } from '../content/campaigns';
-import { createInitialState, applyEffects, advanceDay, checkGameOver } from './gameState';
+import { createInitialState, applyEffects, checkGameOver, finishDay } from './gameState';
 import { getVisibleChoices } from './eventEngine';
 import {
   getNextStoryContent,
@@ -82,9 +82,10 @@ function walk(campaignId: CampaignId, strategy: Strategy, seed = 'BUDGET'): Walk
     const next = getNextStoryContent(state, events, scenarios);
     if (!next.content) {
       // App's fallback: no content → skip the day.
-      state = advanceDay(state);
+      const tag = finishDay(state);
+      state = tag.state;
       days++;
-      const over = checkGameOver(state);
+      const over = tag.gameOver;
       if (over.isOver) return snapshot('gameover', over.reason);
       continue;
     }
@@ -110,9 +111,10 @@ function walk(campaignId: CampaignId, strategy: Strategy, seed = 'BUDGET'): Walk
       beats++;
     }
 
-    state = advanceDay(after);
+    const tag = finishDay(after);
+    state = tag.state;
     days++;
-    const over = checkGameOver(state);
+    const over = tag.gameOver;
     if (over.isOver) return snapshot('gameover', over.reason);
   }
   return snapshot('stuck');

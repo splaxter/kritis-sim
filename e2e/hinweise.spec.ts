@@ -50,8 +50,9 @@ test('Hinweise lassen sich bis zum letzten abrufen @sichtung', async ({ page }) 
     }
 
     // Steht der letzte Hinweis auch wirklich auf dem Schirm?
-    const sicht = await page.locator('.xterm').innerText();
-    const letzter = hinweise[hinweise.length - 1].replace(/^🤖 [^:]+: /, '').slice(0, 30);
+    // Befehle stehen dort fett, nicht in Backticks.
+    const sicht = (await page.locator('.xterm').innerText()).replace(/`/g, '');
+    const letzter = hinweise[hinweise.length - 1].replace(/^🤖 [^:]+: /, '').replace(/`/g, '').slice(0, 30);
     if (!sicht.includes(letzter.slice(0, 20))) {
       kaputt.push(`${l.id}: letzter Hinweis nicht im Terminal sichtbar (gesucht: „${letzter.slice(0, 20)}…")`);
     }

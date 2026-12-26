@@ -473,7 +473,7 @@ Der Lizenzserver führt Buch darüber, was tatsächlich belegt ist. Der Rahmenve
         '🤖 Jens: Der Export hat eine Zeile pro Produkt und eine Spalte für das, was tatsächlich in Benutzung ist. Such die Zeile, bei der da eine Null steht.',
         '🤖 Jens: Die Datei ist semikolongetrennt. awk kann das Trennzeichen setzen und dann auf ein einzelnes Feld prüfen.',
         "🤖 Jens: `awk -F';' '$3 == 0' /srv/verwaltung/lizenzen/lizenzserver_export_2026-09.csv` zeigt dir die Zeile. Danach den Rahmenvertrag lesen — § 9 ist der interessante.",
-        '🤖 Jens: Und dazuschreiben: `echo "Rahmenvertrag Lizenzen 9 - Belegung jaehrlich nachweisen, 280 CAL ungenutzt" >> /home/timo/quellen.md`',
+        '🤖 Jens: Und dazuschreiben: `echo "Rahmenvertrag Lizenzen 9 - Belegung jährlich nachweisen, 280 CAL ungenutzt" >> /home/timo/quellen.md`',
       ],
     },
     tags: ['kataster', 'act2', 'terminal'],
@@ -981,7 +981,7 @@ Dann geht er wieder. Er wird das nicht wiederholen.`,
     image: undefined,
     involvedCharacters: ['jens', 'isb'],
     mentorNote:
-      'Eine unbesetzte Zeile und eine als Lücke markierte Zeile sehen im Betrieb gleich aus — im Audit nicht. Die eine heisst „übersehen", die andere „bekannt, benannt, offen". Der Unterschied kostet einen Klick und entscheidet, ob aus einem Mangel ein Befund wird, den man selbst erhoben hat.',
+      'Eine unbesetzte Zeile und eine als Lücke markierte Zeile sehen im Betrieb gleich aus — im Audit nicht. Die eine heißt „übersehen", die andere „bekannt, benannt, offen". Der Unterschied kostet einen Klick und entscheidet, ob aus einem Mangel ein Befund wird, den man selbst erhoben hat.',
     choices: [
       {
         id: 'start',

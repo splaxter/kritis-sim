@@ -16,7 +16,7 @@ export const auditTrailCampaign: CampaignDefinition = {
   id: 'audit-trail',
   title: 'Audit Trail',
   menu: {
-    eyebrow: 'KAMPAGNE 2 · GEHEIM',
+    eyebrow: 'KAMPAGNE 3 · GEHEIM',
     description:
       'Eine NIS-2-Prüfung bei WARM: Du sollst die Auditfähigkeit herstellen — und findest eine Spur, die jemand lieber loswerden würde. Beweise sauber sichern, Grenzen einhalten, im Audit bestehen.',
     prerequisite:

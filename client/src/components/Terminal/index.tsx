@@ -14,6 +14,7 @@ interface TerminalProps {
   ) => void;
   onCancel: () => void;
   onFlagsSet: (flags: string[]) => void;
+  onEingabe?: () => void;
   gameMode?: GameModeId;
   /** Fallback task summary when the context has no taskText (extracted from the briefing) */
   task?: string;
@@ -32,7 +33,7 @@ interface TerminalProps {
  */
 const AUFGABE_MAX_HOEHE = 'min(70vh, 32rem)';
 
-export function Terminal({ context, onSolved, onCancel, onFlagsSet, gameMode = 'intermediate', task }: TerminalProps) {
+export function Terminal({ context, onSolved, onCancel, onFlagsSet, onEingabe, gameMode = 'intermediate', task }: TerminalProps) {
   const [partialFeedback, setPartialFeedback] = useState<string | null>(null);
   const [aufgabeGanz, setAufgabeGanz] = useState(false);
   const [aufgabeGekuerzt, setAufgabeGekuerzt] = useState(false);
@@ -42,6 +43,7 @@ export function Terminal({ context, onSolved, onCancel, onFlagsSet, gameMode = '
     onSolved,
     onPartialSolution: setPartialFeedback,
     onFlagsSet,
+    onEingabe,
     gameMode,
   });
 
@@ -104,7 +106,7 @@ export function Terminal({ context, onSolved, onCancel, onFlagsSet, gameMode = '
             ref={aufgabeRef}
             id="aufgabentext"
             data-testid="aufgabentext"
-            className="overflow-y-auto whitespace-pre-line text-terminal-green-muted"
+            className="overflow-y-auto whitespace-pre-line text-terminal-green"
             style={{ maxHeight: aufgabeGanz ? undefined : AUFGABE_MAX_HOEHE }}
           >
             {taskText}
@@ -138,18 +140,18 @@ export function Terminal({ context, onSolved, onCancel, onFlagsSet, gameMode = '
       {/* Footer */}
       <div className="flex flex-col gap-2 border-t border-terminal-border bg-terminal-bg-secondary p-2 text-sm sm:flex-row sm:items-center sm:justify-between">
         <span className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-          <span className="text-terminal-green-muted">[Tab] Autovervollständigung</span>
+          <span className="text-terminal-green-dim">[Tab] Autovervollständigung</span>
           <button
             onClick={showHint}
             disabled={hintsRemaining === 0}
             className={`inline-flex min-h-11 items-center ${
-              hintsRemaining > 0 ? 'hover:underline' : 'text-terminal-green-muted'
+              hintsRemaining > 0 ? 'hover:underline' : 'text-terminal-green-dim'
             }`}
           >
             [?] Hinweis ({hintsRemaining} übrig)
           </button>
         </span>
-        <span className="shrink-0 text-terminal-green-muted">
+        <span className="shrink-0 text-terminal-green-dim">
           [ESC] Abbrechen
         </span>
       </div>

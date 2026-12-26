@@ -218,6 +218,7 @@ export const telekomScenarios: Scenario[] = [
     realWorldReference: 'Intermittierende Verbindungsprobleme sind die schwierigsten zu diagnostizieren. Automatisiertes Monitoring ist der einzige zuverlässige Weg, sie zu dokumentieren.',
     bsiReference: 'BSI IT-Grundschutz: NET.1.2 Netzmanagement',
     involvedNpcs: ['TELEKOM-THOMAS'],
+    npcBark: 'Bei mir steht die Leitung auf Grün.',
     tags: ['wan', 'troubleshooting', 'monitoring', 'documentation'],
   },
   {
@@ -301,6 +302,7 @@ export const telekomScenarios: Scenario[] = [
     realWorldReference: 'SLA-Gespräche sind oft Formalität. Provider zeigen bunte Zahlen, Kunden nicken. Eigene Dokumentation und konkrete Forderungen ändern die Dynamik.',
     bsiReference: 'BSI IT-Grundschutz: OPS.2.1 Outsourcing',
     involvedNpcs: ['TELEKOM-SABINE'],
+    npcBark: 'Schön, dass wir uns mal zusammensetzen! Ich habe ein paar Folien mitgebracht.',
     tags: ['sla', 'negotiation', 'contract', 'documentation'],
   },
   {
@@ -383,6 +385,7 @@ export const telekomScenarios: Scenario[] = [
     realWorldReference: 'Das Ahrtal-Hochwasser 2021 hat gezeigt: Regionale Infrastruktur kann komplett ausfallen. Satelliten-Backup (Starlink, Konnect) wird seitdem bei KRITIS-Betreibern häufiger eingeplant.',
     bsiReference: 'BSI IT-Grundschutz: DER.4 Notfallmanagement, INF.1 Allgemeines Gebäude',
     involvedNpcs: ['TELEKOM-THOMAS'],
+    npcBark: 'Ich stehe hier im Regen, die Verbindung ist schlecht. Ich mach es kurz.',
     tags: ['disaster', 'redundancy', 'satellite', 'planning'],
   },
   {
@@ -479,6 +482,7 @@ export const telekomScenarios: Scenario[] = [
     realWorldReference: 'Falsche Provisioning-Profile nach Wartungen sind ein häufiger Provider-Fehler. Kunden zahlen für 200 Mbit, bekommen 50 — oft monatelang unbemerkt, wenn kein eigenes Monitoring läuft.',
     bsiReference: 'BSI IT-Grundschutz: NET.1.2 Netzmanagement',
     involvedNpcs: ['TELEKOM-THOMAS'],
+    npcBark: 'Für euren Anschluss ist bei mir keine Störung eingetragen.',
     tags: ['bandwidth', 'monitoring', 'provisioning', 'troubleshooting'],
   },
   {

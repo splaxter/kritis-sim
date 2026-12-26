@@ -27,7 +27,7 @@ Jens schaut auf seinen Monitor. "Das ist eine Kampagne. Schau mal - alle Mails k
 
 Der Sophos-Dashboard zeigt: 47 geblockte Mails. Aber wie viele sind durchgekommen?`,
     involvedCharacters: ['kollege', 'chef'],
-    mentorNote: 'Phishing-Wellen erfordern schnelles, koordiniertes Handeln: 1) Ausmass feststellen, 2) Sofortige Kommunikation an alle, 3) Betroffene identifizieren, 4) Schadensbegrenzung, 5) Dokumentation fürs BSI. Bei KRITIS meldepflichtig!',
+    mentorNote: 'Phishing-Wellen erfordern schnelles, koordiniertes Handeln: 1) Ausmaß feststellen, 2) Sofortige Kommunikation an alle, 3) Betroffene identifizieren, 4) Schadensbegrenzung, 5) Dokumentation fürs BSI. Bei KRITIS meldepflichtig!',
     choices: [
       {
         id: 'phishing_allhands',
@@ -219,7 +219,7 @@ Die forensische Analyse zeigt: 4 Stunden Zugriff auf das Buchhaltungsnetzwerk. E
 
 {kaemmerer} sitzt mit dem Kopf in den Händen. "Was wird das kosten?"`,
     involvedCharacters: ['chef', 'kaemmerer'],
-    mentorNote: 'Datenschutzverletzungen nach DSGVO: 72 Stunden Meldefrist an die Aufsichtsbehörde. Bei KRITIS zusätzlich BSI-Meldung. Die Kosten eines Breaches gehen weit über das technische hinaus: Reputation, Vertrauen, Bussgelder.',
+    mentorNote: 'Datenschutzverletzungen nach DSGVO: 72 Stunden Meldefrist an die Aufsichtsbehörde. Bei KRITIS zusätzlich BSI-Meldung. Die Kosten eines Breaches gehen weit über das technische hinaus: Reputation, Vertrauen, Bußgelder.',
     choices: [
       {
         id: 'breach_lead',
@@ -240,7 +240,7 @@ Die forensische Analyse zeigt: 4 Stunden Zugriff auf das Buchhaltungsnetzwerk. E
         id: 'breach_learn',
         text: '"Was können wir tun, damit das nie wieder passiert?"',
         effects: { relationships: { chef: 5, kaemmerer: 5 }, skills: { softSkills: 5 }, stress: 15 },
-        resultText: '{kaemmerer} schaut auf: "Endlich mal jemand, der nach vorne denkt." Ihr erstellt gemeinsam eine Liste von Sofortmassnahmen.',
+        resultText: '{kaemmerer} schaut auf: "Endlich mal jemand, der nach vorne denkt." Ihr erstellt gemeinsam eine Liste von Sofortmaßnahmen.',
         teachingMoment: 'Nach einem Vorfall: Zukunft fokussieren, nicht Vergangenheit. Aber Lessons Learned dokumentieren.',
         setsFlags: ['security_improvement_plan_started'],
       },

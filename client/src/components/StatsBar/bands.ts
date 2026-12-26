@@ -65,23 +65,38 @@ export function relationshipClass(key: string, value: number, chefGameOver: numb
   return BAND_CLASS[key === 'chef' ? chefBand(value, chefGameOver) : relationshipBand(value)];
 }
 
+export interface DefeatWarning {
+  stufe: 'frueh' | 'kritisch';
+  text: string;
+}
+
 /**
- * Pre-defeat warnings: one line per metric currently inside its danger band,
- * most-severe first. Empty array = nothing to warn about.
+ * Warnungen vor der Niederlage, Kritisches zuerst; leer = keine Gefahr.
+ *
+ * Zwei Stufen, weil eine einzelne Entscheidung bis zu 50 Stress kostet: Mit nur
+ * der roten kam in simulierten Laeufen gut die Haelfte der Burnouts ohne
+ * Vorwarnung. Ab Abstand 30 (Stress) und 25 (Compliance) sind es hoechstens
+ * 3 %, und wer gut spielt, sieht sie praktisch nie.
  */
-export function getDefeatWarnings(state: GameState): string[] {
+export function getDefeatWarnings(state: GameState): DefeatWarning[] {
   const t = getGameModeConfig(state.gameMode).thresholds;
-  const out: string[] = [];
+  const chef = state.relationships.chef;
+  const out: DefeatWarning[] = [];
+
   if (state.stress >= t.stressGameOver - 10) {
-    out.push(
-      `⚠ BURNOUT-GEFAHR — Stress kritisch (${state.stress}/${t.stressGameOver}). Eine harte Woche und du bist raus.`
-    );
+    out.push({ stufe: 'kritisch', text: `BURNOUT-GEFAHR: Stress ${state.stress}. Bei ${t.stressGameOver} ist der Lauf vorbei.` });
+  } else if (state.stress >= t.stressGameOver - 30) {
+    out.push({ stufe: 'frueh', text: `Der Stress steigt (${state.stress}). Bei ${t.stressGameOver} brennst du aus.` });
   }
-  if (state.relationships.chef <= t.chefRelationshipGameOver + 20) {
-    out.push('⚠ Dein Chef steht kurz davor, die Probezeit zu beenden.');
+  if (chef <= t.chefRelationshipGameOver + 20) {
+    out.push({ stufe: 'kritisch', text: 'Dein Chef steht kurz davor, dich zu feuern.' });
+  } else if (chef <= t.chefRelationshipGameOver + 40) {
+    out.push({ stufe: 'frueh', text: 'Dein Chef verliert die Geduld mit dir.' });
   }
   if (state.compliance <= t.complianceGameOver + 10) {
-    out.push('⚠ Compliance im roten Bereich — ein BSI-Audit würde jetzt ein Bußgeld auslösen.');
+    out.push({ stufe: 'kritisch', text: `Compliance nur noch ${state.compliance} %. Bei ${t.complianceGameOver} % kommt das Bußgeld, und der Lauf ist vorbei.` });
+  } else if (state.compliance <= t.complianceGameOver + 25) {
+    out.push({ stufe: 'frueh', text: `Die Compliance sinkt (${state.compliance} %). Bei ${t.complianceGameOver} % kommt das Bußgeld.` });
   }
-  return out;
+  return out.sort((a, b) => Number(b.stufe === 'kritisch') - Number(a.stufe === 'kritisch'));
 }

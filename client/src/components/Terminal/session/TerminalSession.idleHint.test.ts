@@ -37,12 +37,15 @@ function sessionFuer(ctx: TerminalContext) {
   });
 }
 
+/** Farbcodes weg; fett gesetzte Befehle wieder als `Befehl` lesbar. */
+const mitBackticks = (s: string) => s.replace(/\x1b\[(1|22)m/g, '`').replace(/\x1b\[[0-9;]*m/g, '');
+
 /** Den Hinweistext aus den Effekten eines handleIdleHint()-Aufrufs ziehen. */
 function idleHint(s: TerminalSession): string | null {
   const zeile = s.handleIdleHint().find(
     (e) => e.type === 'writeLine' && typeof e.text === 'string' && e.text.includes('💡')
   ) as { text: string } | undefined;
-  return zeile ? zeile.text.replace(/\x1b\[[0-9;]*m/g, '').replace('💡 ', '') : null;
+  return zeile ? mitBackticks(zeile.text).replace('💡 ', '') : null;
 }
 
 function tippe(s: TerminalSession, cmd: string) {
@@ -269,7 +272,7 @@ describe('Uebersprungene Zusatztipps bleiben erreichbar', () => {
     const zeile = s.handleHintRequest().find(
       (e) => e.type === 'writeLine' && typeof e.text === 'string' && e.text.includes('\x1b[33m')
     ) as { text: string } | undefined;
-    return zeile ? zeile.text.replace(/\x1b\[[0-9;]*m/g, '').replace(/^\r\n/, '') : null;
+    return zeile ? mitBackticks(zeile.text).replace(/^\r\n/, '') : null;
   }
 
   /**

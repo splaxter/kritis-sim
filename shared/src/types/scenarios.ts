@@ -53,6 +53,11 @@ export interface Scenario {
   realWorldReference: string;
   bsiReference?: string;
   involvedNpcs?: string[]; // NPC IDs involved in this scenario
+  /**
+   * Was die erste Figur aus `involvedNpcs` sagt, waehrend die Szene beginnt.
+   * Weglassen, wenn sie nicht anwesend ist: dann zeigt die Karte niemanden.
+   */
+  npcBark?: string;
   tags?: string[];
   /**
    * Restrict this scenario to specific game modes (same semantics as

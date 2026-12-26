@@ -127,9 +127,9 @@ export const opensslCommand: ShellCommand = {
   description: 'OpenSSL command line tool',
   usage: 'openssl enc [-d] -CIPHER [-pbkdf2] [-salt] -in IN -out OUT -pass file:KEY | openssl version',
   options: [
-    { short: 'd', description: 'entschluesseln', takesValue: false },
-    { short: 'e', description: 'verschluesseln (Vorgabe)', takesValue: false },
-    { long: 'pbkdf2', description: 'Schluesselableitung PBKDF2', takesValue: false },
+    { short: 'd', description: 'entschlüsseln', takesValue: false },
+    { short: 'e', description: 'verschlüsseln (Vorgabe)', takesValue: false },
+    { long: 'pbkdf2', description: 'Schlüsselableitung PBKDF2', takesValue: false },
     { long: 'salt', description: 'mit Salt (Vorgabe)', takesValue: false },
     { short: 'in', description: 'Eingabedatei', takesValue: true },
     { short: 'out', description: 'Ausgabedatei', takesValue: true },
@@ -147,7 +147,7 @@ export const opensslCommand: ShellCommand = {
       return fehler(`openssl: '${z.unterbefehl ?? ''}' is an invalid command.`);
     }
     if (!z.cipher) {
-      return fehler(`enc: Unknown cipher (unterstuetzt: ${[...CIPHERS].join(', ')})`);
+      return fehler(`enc: Unknown cipher (unterstützt: ${[...CIPHERS].join(', ')})`);
     }
     if (!z.ein || !z.aus) return fehler('enc: -in und -out werden gebraucht');
 

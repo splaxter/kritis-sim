@@ -2845,6 +2845,7 @@ Swap:         2.0Gi       0.0Gi       2.0Gi
           effects: { stress: -20, relationships: { chef: 15, kollegen: 10 } },
         },
       ],
+      taskText: 'Bring den Produktionsserver zurück:\n- Finde den Prozess, der die CPU auslastet\n- Beende ihn\n- Starte den Webserver Apache wieder',
       hints: [
         '🤖 Jens: "Systematisch vorgehen! Erst ps aux um den Schuldigen zu finden."',
         '🤖 Jens: "95% CPU? Das muss sterben. kill PID ist dein Freund."',

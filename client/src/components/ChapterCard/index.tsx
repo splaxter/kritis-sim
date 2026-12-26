@@ -41,7 +41,7 @@ export function ChapterCard({ kicker, title, image, onDone }: ChapterCardProps) 
         )}
         <h1 className="text-3xl md:text-5xl font-bold text-white tracking-widest">
           {typed.text}
-          {!typed.done && <span className="animate-pulse">▌</span>}
+          {!typed.done && <span aria-hidden="true" className="animate-pulse">▌</span>}
         </h1>
       </div>
     </div>

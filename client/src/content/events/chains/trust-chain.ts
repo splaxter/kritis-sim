@@ -31,7 +31,7 @@ Jens schaut dich von der Seite an und zieht eine Augenbraue hoch.`,
         id: 'credit_accept',
         text: 'Nichts sagen - er ist der Chef, er darf das',
         effects: { stress: 10, relationships: { chef: 5, kollegen: -5 } },
-        resultText: 'Du schluckst deinen Aerger runter. Jens schüttelt fast unmerklich den Kopf. Nach dem Meeting sagt er: "Ich hätte das nicht durchgehen lassen."',
+        resultText: 'Du schluckst deinen Ärger runter. Jens schüttelt fast unmerklich den Kopf. Nach dem Meeting sagt er: "Ich hätte das nicht durchgehen lassen."',
         choiceTags: ['passive', 'doormat'],
         chainTriggers: [{
           targetEventId: 'evt_chef_asks_more',
@@ -83,7 +83,7 @@ Jens schaut dich von der Seite an und zieht eine Augenbraue hoch.`,
     title: 'Noch ein Gefallen',
     description: `{chef} kommt an deinen Schreibtisch.
 
-"Du bist doch so gut in diesen technischen Dokumenten. Ich muss morgen einen Bericht für den Bürgermeister abliefern. Kannst du das schnell fertig machen? Mein Name steht dann drauf, aber du weisst ja, wie das läuft."
+"Du bist doch so gut in diesen technischen Dokumenten. Ich muss morgen einen Bericht für den Bürgermeister abliefern. Kannst du das schnell fertig machen? Mein Name steht dann drauf, aber du weißt ja, wie das läuft."
 
 Er lächelt kumpelhaft. Oder ist das ein Haifischlächeln?
 
@@ -95,7 +95,7 @@ Jens tippt demonstrativ laut auf seiner Tastatur.`,
         id: 'more_accept',
         text: 'Seufzen und den Bericht schreiben',
         effects: { stress: 15, relationships: { chef: 5, kollegen: -10 } },
-        resultText: 'Du schreibst den Bericht. Er ist gut. Dein Name taucht nirgends auf. Jens: "Du weisst, dass er das immer wieder machen wird, oder?"',
+        resultText: 'Du schreibst den Bericht. Er ist gut. Dein Name taucht nirgends auf. Jens: "Du weißt, dass er das immer wieder machen wird, oder?"',
         choiceTags: ['pushover'],
       },
       {
@@ -117,7 +117,7 @@ Jens tippt demonstrativ laut auf seiner Tastatur.`,
         id: 'more_redirect',
         text: '"Vielleicht kann Jens helfen? Er kennt die Historie besser."',
         effects: { relationships: { kollegen: -10, chef: 0 }, stress: 5 },
-        resultText: 'Jens schiesst dir einen giftigen Blick zu. "Nein danke, ICH habe Prinzipien." Unangenehm.',
+        resultText: 'Jens schießt dir einen giftigen Blick zu. "Nein danke, ICH habe Prinzipien." Unangenehm.',
         choiceTags: ['redirect'],
       },
     ],

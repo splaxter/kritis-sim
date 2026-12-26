@@ -23,10 +23,12 @@ interface UseTerminalOptions {
   ) => void;
   onPartialSolution: (feedback: string) => void;
   onFlagsSet: (flags: string[]) => void;
+  /** Jemand hat getippt: Ab jetzt ginge beim Abbrechen etwas verloren. */
+  onEingabe?: () => void;
   gameMode?: GameModeId;
 }
 
-export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, gameMode = 'intermediate' }: UseTerminalOptions) {
+export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, onEingabe, gameMode = 'intermediate' }: UseTerminalOptions) {
   const isBeginnerMode = gameMode === 'beginner' || gameMode === 'learning';
   const terminalRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<Terminal | null>(null);
@@ -45,11 +47,13 @@ export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, 
   const onSolvedRef = useRef(onSolved);
   const onPartialSolutionRef = useRef(onPartialSolution);
   const onFlagsSetRef = useRef(onFlagsSet);
+  const onEingabeRef = useRef(onEingabe);
   useEffect(() => {
     onSolvedRef.current = onSolved;
     onPartialSolutionRef.current = onPartialSolution;
     onFlagsSetRef.current = onFlagsSet;
-  }, [onSolved, onPartialSolution, onFlagsSet]);
+    onEingabeRef.current = onEingabe;
+  }, [onSolved, onPartialSolution, onFlagsSet, onEingabe]);
 
   // Create shell engine from context (memoized — the session receives this exact
   // instance and never constructs its own).
@@ -80,9 +84,12 @@ export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, 
     if (!terminalRef.current) return;
 
     const term = new Terminal({
-      cursorBlink: true,
+      cursorBlink: !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
       fontFamily: 'JetBrains Mono, Fira Code, monospace',
       fontSize: 14,
+      // Fehlermeldungen (Rot, 3,4:1) und der Start-Tipp (Grau, 2,7:1) waren mit
+      // den Standardfarben kaum zu lesen; xterm hellt solche Farben auf.
+      minimumContrastRatio: 4.5,
       theme: {
         background: '#0a0a0a',
         foreground: '#00ff00',
@@ -95,6 +102,11 @@ export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, 
     term.loadAddon(fitAddon);
     term.open(terminalRef.current);
     fitAddon.fit();
+
+    // Escape gehoert der App (`[ESC] Abbrechen`), nicht der Shell. xterm nimmt
+    // die Taste sonst an sich und haelt das Ereignis auf — die Beschriftung
+    // versprach dann etwas, das nur ohne Fokus im Terminal funktionierte.
+    term.attachCustomKeyEventHandler((e) => e.key !== 'Escape');
 
     const session = new TerminalSession({
       shell,
@@ -164,6 +176,7 @@ export function useTerminal({ context, onSolved, onPartialSolution, onFlagsSet, 
 
     // Every keystroke is forwarded verbatim — the adapter never inspects `data`.
     term.onData((data) => {
+      onEingabeRef.current?.();
       resetIdleTimer();
       applyEffects(term, session.handleData(data), ctx);
       syncState();

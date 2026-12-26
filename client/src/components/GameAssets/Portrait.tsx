@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { NpcId, NpcEmotion, NPC_DISPLAY_NAMES } from './types';
 
 interface PortraitProps {
@@ -15,7 +14,7 @@ const SIZE_CLASSES = {
   lg: 'w-32 h-32',
 };
 
-// ASCII art fallbacks for each NPC (displayed when no image exists)
+// Portraets sind Textzeichnungen; Bilddateien gibt es nicht.
 const ASCII_PORTRAITS: Record<NpcId, string> = {
   chef: `
 ┌─────────┐
@@ -108,6 +107,16 @@ const EMOTION_INDICATORS: Partial<Record<NpcEmotion, string>> = {
   selling: '💼',
 };
 
+/** Nur Augen und Mund: Im kleinen Feld waere die ganze Zeichnung 6 px klein. */
+function gesicht(npcId: NpcId): string {
+  return ASCII_PORTRAITS[npcId]
+    .trim()
+    .split('\n')
+    .slice(1, 3)
+    .map((zeile) => zeile.replace(/[│\p{Extended_Pictographic}]/gu, '').trim())
+    .join('\n');
+}
+
 export function Portrait({
   npcId,
   emotion = 'neutral',
@@ -115,59 +124,24 @@ export function Portrait({
   showName = true,
   className = '',
 }: PortraitProps) {
-  const [imageError, setImageError] = useState(false);
-  const [imageLoaded, setImageLoaded] = useState(false);
-
-  // Construct image path
-  const imagePath = `/assets/images/portraits/${npcId}${emotion !== 'neutral' ? `-${emotion}` : ''}.png`;
-  const fallbackPath = `/assets/images/portraits/${npcId}.png`;
-
-  const handleImageError = () => {
-    setImageError(true);
-  };
-
-  const handleImageLoad = () => {
-    setImageLoaded(true);
-  };
-
   const displayName = NPC_DISPLAY_NAMES[npcId];
   const emotionIndicator = EMOTION_INDICATORS[emotion];
 
   return (
     <div className={`flex flex-col items-center ${className}`}>
+      {/* Schmuck: der Name steht immer daneben oder darunter. */}
       <div
+        aria-hidden="true"
+        data-testid="portraet"
         className={`${SIZE_CLASSES[size]} relative border border-terminal-border bg-terminal-bg-secondary flex items-center justify-center overflow-hidden`}
       >
-        {!imageError ? (
-          <>
-            {/* Actual image */}
-            <img
-              src={imagePath}
-              alt={displayName}
-              onError={(e) => {
-                // Try fallback (neutral emotion) before showing ASCII
-                if (!imagePath.includes('-neutral')) {
-                  (e.target as HTMLImageElement).src = fallbackPath;
-                } else {
-                  handleImageError();
-                }
-              }}
-              onLoad={handleImageLoad}
-              className={`w-full h-full object-cover ${imageLoaded ? 'opacity-100' : 'opacity-0'} transition-opacity`}
-            />
-            {/* Loading state */}
-            {!imageLoaded && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-terminal-green-dim animate-pulse">...</span>
-              </div>
-            )}
-          </>
-        ) : (
-          /* ASCII fallback */
-          <pre className="text-[6px] leading-[6px] text-terminal-green font-mono whitespace-pre">
-            {ASCII_PORTRAITS[npcId]}
-          </pre>
-        )}
+        <pre
+          className={`text-center text-terminal-green font-mono whitespace-pre ${
+            size === 'sm' ? 'text-sm leading-4' : 'text-[6px] leading-[6px]'
+          }`}
+        >
+          {size === 'sm' ? gesicht(npcId) : ASCII_PORTRAITS[npcId].trim()}
+        </pre>
 
         {/* Emotion indicator overlay */}
         {emotionIndicator && (

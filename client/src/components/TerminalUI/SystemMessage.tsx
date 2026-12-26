@@ -190,7 +190,7 @@ export function NotificationBadge({
   const colors = {
     default: 'text-terminal-info border-terminal-info',
     warning: 'text-terminal-warning border-terminal-warning',
-    danger: 'text-terminal-danger border-terminal-danger animate-pulse',
+    danger: 'text-terminal-danger border-terminal-danger',
   };
 
   return (

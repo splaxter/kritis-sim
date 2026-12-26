@@ -96,7 +96,7 @@ export function festeRouten(): Route[] {
   }));
 
   return [
-    { name: 'Einstieg (gefuehrt)', level: einstieg },
+    { name: 'Einstieg (geführt)', level: einstieg },
     { name: 'Lernpfad · Grundlagen', level: grundlagenLevel },
     ...lernpfadRouten,
     ...(['probation', 'audit-trail', 'kataster'] as const).map((id) => ({

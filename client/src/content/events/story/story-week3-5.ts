@@ -14,7 +14,7 @@ export const storyWeek3to5Events: GameEvent[] = [
     probability: 0.85,
     category: 'crisis',
     title: 'Baramundi-Desaster',
-    description: `Henry kommt mit grossen Augen zu dir.
+    description: `Henry kommt mit großen Augen zu dir.
 
 "Ich hab was kaputt gemacht. In Baramundi. Ich wollte nur ein Software-Paket testen und hab... aus Versehen auf 'An alle deployen' geklickt."
 
@@ -268,7 +268,7 @@ Darauf: Eine Access-Datenbank, die eine Abteilung Täglich nutzt. "Abfallgebühr
 
 Letzter Patch: 2019. Support-Ende: 2023. Backup: Keines dokumentiert.
 
-Die Fachabteilung weiss nicht mal, dass das ein Problem ist. "Der läuft doch."`,
+Die Fachabteilung weiß nicht mal, dass das ein Problem ist. "Der läuft doch."`,
     involvedCharacters: ['chef'],
     mentorNote: 'Altlasten: 1) Backup SOFORT. 2) Dokumentieren wer es nutzt und wofür. 3) Risikobewertung schreiben. 4) Migration mit der Fachabteilung planen. Nie einfach abschalten - und nie einfach laufen lassen.',
     choices: [

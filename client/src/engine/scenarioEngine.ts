@@ -170,7 +170,7 @@ export function getOutcomeLabel(outcome: string): string {
 export function getUrgencyColor(urgency: string): string {
   switch (urgency) {
     case 'critical':
-      return 'text-red-500 animate-pulse';
+      return 'text-red-500';
     case 'high':
       return 'text-orange-400';
     case 'medium':

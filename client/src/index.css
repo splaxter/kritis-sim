@@ -43,3 +43,18 @@ body {
 .animate-fade-in {
   animation: fade-in 0.7s ease-in forwards;
 }
+
+/* Wer Animationen reduziert, bekommt keine Dauerbewegung. Zentral statt je
+   Element, damit keine neue Stelle vergessen wird. Die Einblendung endet
+   sichtbar: ohne die Deckkraft bliebe das Bild auf 0 stehen. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-kenburns {
+    animation: none;
+  }
+
+  .animate-fade-in {
+    animation: none;
+    opacity: 1;
+  }
+}

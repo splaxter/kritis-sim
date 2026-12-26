@@ -3,9 +3,10 @@
  * Allows players to choose a game mode when starting a new game
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEventHandler } from 'react';
 import { GameModeId, GameModeConfig, getVisibleGameModes, RECOMMENDED_MODE_ID } from '@kritis/shared';
 import { AsciiFrame } from '../TerminalUI';
+import { beiMausbewegung } from '../../hooks/mausauswahl';
 
 interface GameModeSelectModalProps {
   onSelect: (mode: GameModeId) => void;
@@ -102,7 +103,7 @@ export function GameModeSelectModal({ onSelect, onClose }: GameModeSelectModalPr
                   isSelected={index === selectedIndex}
                   isRecommended={mode.id === RECOMMENDED_MODE_ID}
                   onClick={() => onSelect(mode.id)}
-                  onMouseEnter={() => selectOption(index)}
+                  onMouseMove={beiMausbewegung(() => selectOption(index))}
                   onFocus={() => selectOption(index)}
                   buttonRef={(element) => { optionRefs.current[index] = element; }}
                 />
@@ -133,12 +134,12 @@ interface GameModeCardProps {
   isSelected: boolean;
   isRecommended: boolean;
   onClick: () => void;
-  onMouseEnter: () => void;
+  onMouseMove: MouseEventHandler;
   onFocus: () => void;
   buttonRef: (element: HTMLButtonElement | null) => void;
 }
 
-function GameModeCard({ mode, isSelected, isRecommended, onClick, onMouseEnter, onFocus, buttonRef }: GameModeCardProps) {
+function GameModeCard({ mode, isSelected, isRecommended, onClick, onMouseMove, onFocus, buttonRef }: GameModeCardProps) {
   const borderColor = isSelected
     ? 'border-terminal-green bg-terminal-green/10'
     : 'border-terminal-border hover:border-terminal-info';
@@ -150,7 +151,7 @@ function GameModeCard({ mode, isSelected, isRecommended, onClick, onMouseEnter, 
       aria-pressed={isSelected}
       className={`w-full border ${borderColor} p-3 cursor-pointer text-left transition-colors focus-visible:ring-2 focus-visible:ring-terminal-green focus-visible:ring-offset-2 focus-visible:ring-offset-black`}
       onClick={onClick}
-      onMouseEnter={onMouseEnter}
+      onMouseMove={onMouseMove}
       onFocus={onFocus}
     >
       {/* min-w-0 on the row AND the text column: flex items floor at their

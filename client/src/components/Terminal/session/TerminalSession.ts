@@ -7,6 +7,8 @@
 // Task 4 scope: constructor, getSnapshot(), init() (connect banner + optional
 // beginner auto-hint + first prompt) and the private prompt computation. The
 // keystroke methods (handleData/handleHintRequest/tick) are STUBS returning [].
+import { hinweisMitSymbol, hinweisZeile } from '../../../engine/hinweisText';
+import { passtAufMuster } from '../../../engine/befehlsmuster';
 import { TerminalContext, Skills, GameModeId, EventEffects, FeedbackRule, TerminalSolution, SolvedBranch } from '@kritis/shared';
 import { ShellEngine, checkStateGoals, selectFeedback, CommandResult, Completion, formatGrid } from '../../../engine/shell';
 import { buildPrompt } from '../prompt';
@@ -164,7 +166,7 @@ export class TerminalSession {
 
     // Auto-show first hint only in beginner mode (not learning mode).
     if (gameMode === 'beginner' && context.hints.length > 0) {
-      effects.push({ type: 'writeLine', text: `\x1b[33m💡 ${context.hints[0]}\x1b[0m` });
+      effects.push({ type: 'writeLine', text: hinweisZeile(hinweisMitSymbol(context.hints[0])) });
       effects.push({ type: 'writeLine', text: '' });
       this.shownHints.add(0);
     }
@@ -379,7 +381,7 @@ export class TerminalSession {
             this.shownHints.add(index);
             return [
               { type: 'writeLine', text: '' },
-              { type: 'writeLine', text: `\x1b[33m💡 ${this.deps.context.hints[index]}\x1b[0m` },
+              { type: 'writeLine', text: hinweisZeile(hinweisMitSymbol(this.deps.context.hints[index])) },
               this.render(),
               { type: 'updateHints', count: this.shownHints.size },
             ];
@@ -452,18 +454,7 @@ export class TerminalSession {
       // that its exact-case twin triggers.
       const caseInsensitive = this.deps.context.type === 'windows';
       for (const cmd of this.deps.context.commands) {
-        let matches = false;
-        if (cmd.patternRegex) {
-          matches = new RegExp(cmd.patternRegex, caseInsensitive ? 'i' : '').test(trimmed);
-        } else if (caseInsensitive) {
-          const t = trimmed.toLowerCase();
-          const p = cmd.pattern.toLowerCase();
-          matches = t.startsWith(p) || t === p;
-        } else {
-          matches = trimmed.startsWith(cmd.pattern) || trimmed === cmd.pattern;
-        }
-
-        if (matches) {
+        if (passtAufMuster(cmd, trimmed, caseInsensitive)) {
           this.commandsUsed.push(trimmed);
 
           // Honeypot / "seen is seen": fire run-flags the instant this command
@@ -472,6 +463,18 @@ export class TerminalSession {
           // consumer (useGame.setRunFlags).
           if (cmd.setsFlags && cmd.setsFlags.length > 0) {
             this.deps.onFlagsSet(cmd.setsFlags);
+          }
+
+          // Echte Shell statt vorbereiteter Ausgabe: Der Schritt zaehlt nur,
+          // wenn der Befehl auch gelungen ist (`cd gibtsnicht` lehrt kein cd).
+          if (cmd.realShell) {
+            const result = this.deps.shell.execute(trimmed);
+            if (result.exitCode === 0) {
+              this.teachedCommands.add(cmd.pattern);
+              if (cmd.teachesCommand) this.teachedCommands.add(cmd.teachesCommand);
+            }
+            effects.push(...this.handleShellResult(result, trimmed.split(/\s+/)[0]));
+            return effects;
           }
 
           const output = cmd.output;
@@ -780,7 +783,7 @@ export class TerminalSession {
     if (index === null) return [];
     this.shownHints.add(index);
     return [
-      { type: 'writeLine', text: `\r\n\x1b[33m${this.deps.context.hints[index]}\x1b[0m` },
+      { type: 'writeLine', text: `\r\n${hinweisZeile(this.deps.context.hints[index])}` },
       this.render(),
       { type: 'updateHints', count: this.shownHints.size },
     ];
@@ -851,7 +854,7 @@ export class TerminalSession {
     this.shownHints.add(index);
     return [
       { type: 'writeLine', text: '' },
-      { type: 'writeLine', text: '\x1b[33m💡 ' + hint + '\x1b[0m' },
+      { type: 'writeLine', text: hinweisZeile(hinweisMitSymbol(hint)) },
       { type: 'write', text: this.computePrompt() }, // bare fresh prompt, matches term.write(getTermPrompt())
     ];
   }

@@ -1,7 +1,9 @@
 // client/src/components/GameScreen/index.tsx
-import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
+import { useCallback, useEffect, useRef, useState, lazy, Suspense, type CSSProperties } from 'react';
 import { GameState, GameEvent, EventChoice, Scenario, ScenarioChoice, Skills, EventEffects, SolvedBranch } from '@kritis/shared';
 import { StatsBar } from '../StatsBar';
+import { DefeatWarnings } from '../StatsBar/DefeatWarnings';
+import { getDefeatWarnings } from '../StatsBar/bands';
 import { EventCard } from '../EventCard';
 import { ChapterCard } from '../ChapterCard';
 import { ResultScreen, LearningResultCtas } from '../ResultScreen';
@@ -31,6 +33,8 @@ interface GameScreenProps {
   lastScenarioChoice: ScenarioChoice | null;
   /** Der bei einer praktischen Aufgabe tatsaechlich erreichte Loesungszweig. */
   lastSolvedBranch?: SolvedBranch | null;
+  /** Was die letzte Entscheidung an den Werten tatsaechlich veraendert hat. */
+  bookedEffects?: EventEffects | null;
   characters: Record<string, string>;
   onChoice: (choice: EventChoice) => void;
   onScenarioChoice: (choice: ScenarioChoice) => void;
@@ -43,6 +47,7 @@ interface GameScreenProps {
   ) => void;
   onTerminalCancel: () => void;
   onTerminalFlagsSet: (flags: string[]) => void;
+  onLevelEingabe?: () => void;
   onSave?: () => void;
   onLoad?: () => void;
   /** learning mode only: explicit next-step CTAs on the result screen */
@@ -52,6 +57,8 @@ interface GameScreenProps {
   /** hierarchical back affordance, resolved by App so ESC and this button match */
   backAction?: BackAction | null;
   onBack?: () => void;
+  /** Ein Dialog liegt ueber dem Spiel: nichts dahinter reagiert auf Tasten. */
+  inputBlocked?: boolean;
 }
 
 export function GameScreen({
@@ -63,6 +70,7 @@ export function GameScreen({
   lastChoice,
   lastScenarioChoice,
   lastSolvedBranch,
+  bookedEffects,
   characters,
   onChoice,
   onScenarioChoice,
@@ -70,12 +78,14 @@ export function GameScreen({
   onTerminalSolved,
   onTerminalCancel,
   onTerminalFlagsSet,
+  onLevelEingabe,
   onSave,
   onLoad,
   learningResultCtas,
   learningNudge,
   backAction,
   onBack,
+  inputBlocked = false,
 }: GameScreenProps) {
   const isStoryMode = state.isStoryMode;
 
@@ -83,7 +93,7 @@ export function GameScreen({
   const [soundOn, setSoundOn] = useState(soundEngine.isEnabled());
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (phase === 'terminal') return;
+      if (phase === 'terminal' || inputBlocked) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -92,7 +102,7 @@ export function GameScreen({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase]);
+  }, [phase, inputBlocked]);
 
   // Cinema-beat state: fullscreen chapter title cards + key-event beats
   const prevChapterRef = useRef<string | null>(null);
@@ -153,7 +163,7 @@ export function GameScreen({
   // Handle keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (phase === 'result' && e.key === 'Enter') {
+      if (!inputBlocked && phase === 'result' && e.key === 'Enter') {
         onContinue();
       }
       // Terminal-ESC (cancel-level) is handled by App's central back-nav
@@ -163,7 +173,7 @@ export function GameScreen({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [phase, onContinue]);
+  }, [phase, onContinue, inputBlocked]);
 
   // Get terminal / GUI context from either event or scenario
   const terminalContext = currentEvent?.terminalContext || currentScenario?.terminalContext;
@@ -204,13 +214,13 @@ export function GameScreen({
     return (
       <div className="min-h-screen p-4 flex flex-col relative z-10">
         <div className="mb-4">
-          <StatsBar state={state} lessonLabel={lessonLabel} lessonProgressPercent={lessonProgressPercent} />
+          <StatsBar state={state} lessonLabel={lessonLabel} lessonProgressPercent={lessonProgressPercent} imLevel />
         </div>
         <div className="min-w-0 flex-1">
           <Suspense
             fallback={
               <div className="border border-terminal-border p-4 text-center">
-                <div className="text-terminal-green animate-pulse">Wird geladen...</div>
+                <div className="text-terminal-green">Wird geladen...</div>
               </div>
             }
           >
@@ -219,6 +229,8 @@ export function GameScreen({
                 context={guiContext}
                 onSolved={onTerminalSolved}
                 onCancel={onTerminalCancel}
+                onEingabe={onLevelEingabe}
+                inputBlocked={inputBlocked}
                 gameMode={state.gameMode}
                 briefingOverride={
                   guiContext.briefingVariants?.find((v) => state.flags[v.flag])?.briefing
@@ -231,6 +243,7 @@ export function GameScreen({
                 onSolved={onTerminalSolved}
                 onCancel={onTerminalCancel}
                 onFlagsSet={onTerminalFlagsSet}
+                onEingabe={onLevelEingabe}
                 gameMode={state.gameMode}
               />
             )}
@@ -242,21 +255,26 @@ export function GameScreen({
 
   // Story mode layout - minimal chrome, content over background
   if (isStoryMode) {
+    const warnungen = getDefeatWarnings(state);
+    // Mit Warnung ist die feste Kopfzeile hoeher; die Karten halten so viel
+    // Abstand nach oben, dass sie nicht darunter verschwinden.
+    const kopfAbstand = warnungen.length > 0 ? { '--story-kopf': `${6 + 3 * warnungen.length}rem` } : {};
     return (
-      <div className="min-h-screen flex flex-col relative">
+      <div className="min-h-screen flex flex-col relative" style={kopfAbstand as CSSProperties}>
         {/* Floating stats bar at top */}
-        <div className="fixed top-0 left-0 right-0 z-20 p-3">
+        <div data-testid="story-kopf" className="fixed top-0 left-0 right-0 z-20 p-3">
           <div className="max-w-3xl mx-auto">
-            <div className="bg-black/70 backdrop-blur-sm rounded-lg px-4 py-2 border border-terminal-green/20">
+            <div className="bg-black/90 backdrop-blur-sm rounded-lg px-4 py-2 border border-terminal-green/20">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-terminal-green/70">
                   Woche {state.currentWeek} / Tag {state.currentDay}
                 </span>
-                <div className="flex gap-4 text-terminal-green/50">
+                <div className="flex gap-4 text-terminal-green/70">
                   <span>Stress: {state.stress}%</span>
                   <span>Compliance: {state.compliance}%</span>
                 </div>
               </div>
+              <DefeatWarnings warnings={warnungen} className="mt-2" />
             </div>
           </div>
         </div>
@@ -273,18 +291,20 @@ export function GameScreen({
               event={currentEvent}
               state={state}
               onChoice={onChoice}
+              inputBlocked={inputBlocked}
               characters={characters}
             />
           )}
 
           {!cinematic && phase === 'playing' && contentType === 'scenario' && currentScenario && (
-            <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-8">
-              <div className="flex-1 min-h-[30vh]" />
+            <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-16">
+              <div className="flex-1 min-h-[var(--story-kopf,5rem)]" />
               <div className="max-w-3xl mx-auto w-full">
                 <div className="bg-black/85 backdrop-blur-md border border-terminal-green/40 rounded-lg p-5">
                   <ScenarioCard
                     scenario={currentScenario}
                     onChoice={onScenarioChoice}
+                    inputBlocked={inputBlocked}
                   />
                 </div>
               </div>
@@ -292,8 +312,8 @@ export function GameScreen({
           )}
 
           {phase === 'result' && contentType === 'event' && lastChoice && (
-            <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-8">
-              <div className="flex-1 min-h-[30vh]" />
+            <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-16">
+              <div className="flex-1 min-h-[var(--story-kopf,5rem)]" />
               <div className="max-w-3xl mx-auto w-full">
                 <div className="bg-black/85 backdrop-blur-md border border-terminal-green/40 rounded-lg overflow-hidden">
                   <ResultScreen
@@ -305,6 +325,7 @@ export function GameScreen({
                     isStoryMode={true}
                     learningCtas={learningResultCtas}
                     solvedBranch={lastSolvedBranch}
+                    bookedEffects={bookedEffects}
                   />
                 </div>
               </div>
@@ -312,8 +333,8 @@ export function GameScreen({
           )}
 
           {phase === 'result' && contentType === 'scenario' && lastScenarioChoice && (
-            <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-8">
-              <div className="flex-1 min-h-[30vh]" />
+            <div className="relative z-10 min-h-screen flex flex-col justify-end p-4 pb-16">
+              <div className="flex-1 min-h-[var(--story-kopf,5rem)]" />
               <div className="max-w-3xl mx-auto w-full">
                 <div className="bg-black/85 backdrop-blur-md border border-terminal-green/40 rounded-lg p-5">
                   <ScenarioResultScreen
@@ -321,6 +342,7 @@ export function GameScreen({
                     bsiReference={currentScenario?.bsiReference}
                     onContinue={onContinue}
                     solvedBranch={lastSolvedBranch}
+                    bookedEffects={bookedEffects}
                   />
                 </div>
               </div>
@@ -344,13 +366,15 @@ export function GameScreen({
 
         {/* Back affordance (only while a card is active — never on result) */}
         {backAction && onBack && !cinematic && (
-          <div className="fixed bottom-3 left-3 z-30">
+          <div className="fixed bottom-3 left-3 z-30 rounded bg-black/90 px-2">
             <BackButton label={backAction.label} onClick={onBack} />
           </div>
         )}
 
-        {/* Dezenter Sound-Hinweis (nur Story-Layout) */}
-        <div className="fixed bottom-1 left-0 right-0 z-20 text-terminal-green/40 text-xs text-center mt-2 pointer-events-none">
+        {/* Dezenter Sound-Hinweis (nur Story-Layout). Neben der Karte, nicht
+            darauf: mittig lag er ueber der letzten Antwort. Ohne freien Rand
+            entfaellt er — dort fehlt meist auch die Taste. */}
+        <div className="fixed bottom-3 right-3 z-20 hidden rounded bg-black/85 px-2 py-1 text-xs text-terminal-green/70 pointer-events-none lg:block">
           [M] Sound {soundOn ? 'an' : 'aus'}
         </div>
       </div>
@@ -371,6 +395,7 @@ export function GameScreen({
             event={currentEvent}
             state={state}
             onChoice={onChoice}
+            inputBlocked={inputBlocked}
             characters={characters}
           />
         )}
@@ -380,6 +405,7 @@ export function GameScreen({
           <ScenarioCard
             scenario={currentScenario}
             onChoice={onScenarioChoice}
+            inputBlocked={inputBlocked}
           />
         )}
 
@@ -394,6 +420,7 @@ export function GameScreen({
             learningCtas={learningResultCtas}
             learningNudge={learningNudge}
             solvedBranch={lastSolvedBranch}
+            bookedEffects={bookedEffects}
           />
         )}
 
@@ -404,6 +431,7 @@ export function GameScreen({
             bsiReference={currentScenario?.bsiReference}
             onContinue={onContinue}
             solvedBranch={lastSolvedBranch}
+            bookedEffects={bookedEffects}
           />
         )}
 

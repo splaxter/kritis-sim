@@ -3,6 +3,7 @@ import { GameState, getGameModeConfig } from '@kritis/shared';
 import { getRunLabel, getChapterProgress } from '../../content/campaigns';
 import { SkillBar } from './SkillBar';
 import { RelationshipBar } from './RelationshipBar';
+import { DefeatWarnings } from './DefeatWarnings';
 import {
   BAND_CLASS,
   stressBand,
@@ -18,6 +19,8 @@ interface StatsBarProps {
   lessonLabel?: string;
   /** 0–100 progress within the current track (core levels). Omit to hide the bar. */
   lessonProgressPercent?: number;
+  /** Im Level: Detailwerte auf jeder Breite eingeklappt, der Auftrag hat Vorrang. */
+  imLevel?: boolean;
 }
 
 const DAYS = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
@@ -68,7 +71,7 @@ function LearningModeHeader({ lessonLabel, lessonProgressPercent }: StatsBarProp
   );
 }
 
-export function StatsBar({ state, lessonLabel, lessonProgressPercent }: StatsBarProps) {
+export function StatsBar({ state, lessonLabel, lessonProgressPercent, imLevel = false }: StatsBarProps) {
   // Learning mode gets minimal header
   if (state.gameMode === 'learning') {
     return <LearningModeHeader state={state} lessonLabel={lessonLabel} lessonProgressPercent={lessonProgressPercent} />;
@@ -86,7 +89,9 @@ export function StatsBar({ state, lessonLabel, lessonProgressPercent }: StatsBar
    * und Compliance. Das sind die Werte, an denen ein Lauf scheitert; sie
    * duerfen nicht hinter einem Klick liegen.
    *
-   * Ab `sm` (640 px) ist alles wie vorher offen — dort war nie etwas kaputt.
+   * Ab `sm` (640 px) steht beim Entscheiden alles offen. Im Level (`imLevel`)
+   * bleibt es auch dort eingeklappt: Auf 1280x800 begann das Terminal sonst
+   * erst bei 341 px.
    */
   const [detailsOffen, setDetailsOffen] = useState(false);
 
@@ -110,14 +115,7 @@ export function StatsBar({ state, lessonLabel, lessonProgressPercent }: StatsBar
 
   return (
     <div className="border border-terminal-border p-3 sm:p-4">
-      {/* Pre-defeat warning banner — pulses while any metric is in its danger band */}
-      {warnings.length > 0 && (
-        <div className="mb-3 border border-terminal-danger px-3 py-1.5 text-sm text-terminal-danger animate-pulse motion-reduce:animate-none">
-          {warnings.map((w, i) => (
-            <div key={i}>{w}</div>
-          ))}
-        </div>
-      )}
+      <DefeatWarnings warnings={warnings} className="mb-3" />
 
       {/* Header — wraps: title + run badge + week don't share one line on a
           320px phone, and without wrapping the week readout is pushed
@@ -139,13 +137,13 @@ export function StatsBar({ state, lessonLabel, lessonProgressPercent }: StatsBar
         </div>
       </div>
 
-      {/* Nur auf schmalen Geraeten: der Schalter fuer die Detailwerte. */}
+      {/* Schalter fuer die Detailwerte: auf schmalen Geraeten und im Level. */}
       <button
         type="button"
         onClick={() => setDetailsOffen((o) => !o)}
         aria-expanded={detailsOffen}
         aria-controls="statsbar-details"
-        className="sm:hidden mb-2 w-full border border-terminal-border px-3 py-1 text-left text-sm text-terminal-green-dim hover:bg-terminal-bg-highlight"
+        className={`${imLevel ? '' : 'sm:hidden'} mb-2 w-full border border-terminal-border px-3 py-1 text-left text-sm text-terminal-green-dim hover:bg-terminal-bg-highlight`}
       >
         {detailsOffen ? '▾' : '▸'} Skills &amp; Beziehungen
       </button>
@@ -154,7 +152,7 @@ export function StatsBar({ state, lessonLabel, lessonProgressPercent }: StatsBar
           value labels overflow a 375px viewport sideways. */}
       <div
         id="statsbar-details"
-        className={`${detailsOffen ? 'grid' : 'hidden'} grid-cols-1 gap-4 sm:grid sm:grid-cols-2 sm:gap-6`}
+        className={`${detailsOffen ? 'grid' : 'hidden'} grid-cols-1 gap-4 ${imLevel ? '' : 'sm:grid'} sm:grid-cols-2 sm:gap-6`}
       >
         {/* Skills */}
         <div>

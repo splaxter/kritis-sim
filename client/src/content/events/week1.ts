@@ -153,6 +153,7 @@ Was machst du?`,
           effects: { relationships: { fachabteilung: 10 }, stress: -10 },
         },
       ],
+      taskText: 'Der Drucker meldet „Bereit“, druckt aber nicht. Prüfe die Warteschlange und bring sie wieder in Gang.',
       hints: [
         'Tipp: PowerShell kann Druckaufträge anzeigen. Get-PrintJob?',
         'Tipp: Die Warteschlange scheint voll zu sein...',

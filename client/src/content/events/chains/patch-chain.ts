@@ -19,7 +19,7 @@ export const patchChainEvents: GameEvent[] = [
     title: 'Patch Tuesday',
     description: `Microsoft hat 47 kritische Updates veröffentlicht. {chef} sagt: "Mach mal." Jens schaut nervös auf den WSUS-Server.
 
-"Das sind einige grosse Updates dabei", sagt Jens. "Letztes Mal hat der Druckertreiber-Patch die Buchhaltung lahmgelegt."
+"Das sind einige große Updates dabei", sagt Jens. "Letztes Mal hat der Druckertreiber-Patch die Buchhaltung lahmgelegt."
 
 Die BSI-Compliance fordert zeitnahes Patchen. Aber die Fachabteilungen arbeiten gerade an Quartalsabschlüssen.`,
     involvedCharacters: ['chef', 'kollege'],
@@ -87,7 +87,7 @@ Du erinnerst dich: Das waren die Patches, die du sofort ausgerollt hast. Ohne Te
         requires: { skill: 'troubleshooting', threshold: 30 },
         effects: { stress: 15, relationships: { fachabteilung: 10, chef: 5 } },
         resultText: 'Um 3 Uhr morgens läuft alles wieder. Du hast 47 PCs angefasst, 3 Treiber neu installiert, und einen Workaround für die Buchhaltungssoftware gebastelt. Die Fachabteilung bringt dir am nächsten Tag Kaffee.',
-        teachingMoment: 'Heldenhafte Nachtschichten sind keine nachhaltige Lösung. Dokumentiere das Problem und schlage präventive Massnahmen vor.',
+        teachingMoment: 'Heldenhafte Nachtschichten sind keine nachhaltige Lösung. Dokumentiere das Problem und schlage präventive Maßnahmen vor.',
       },
       {
         id: 'blame_microsoft',

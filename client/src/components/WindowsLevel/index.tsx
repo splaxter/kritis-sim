@@ -1,5 +1,8 @@
+import { useCallback, useEffect } from 'react';
 import { EventEffects, GuiContext, Skills, GameModeId, SolvedBranch } from '@kritis/shared';
 import { FluentProvider, webDarkTheme, makeStyles, tokens } from '@fluentui/react-components';
+import { hinweisMitSymbol } from '../../engine/hinweisText';
+import { NarrativeText } from '../NarrativeText';
 import { WindowFrame } from './WindowFrame';
 import { TaskManager } from './apps/TaskManager';
 import { EventViewer } from './apps/EventViewer';
@@ -21,6 +24,10 @@ interface WindowsLevelProps {
     branch?: SolvedBranch
   ) => void;
   onCancel: () => void;
+  /** Etwas wurde angeklickt oder eingegeben: Ab jetzt ginge beim Abbrechen etwas verloren. */
+  onEingabe?: () => void;
+  /** Ein Dialog liegt darueber: [H] verbraucht dahinter keinen Hinweis. */
+  inputBlocked?: boolean;
   gameMode?: GameModeId;
   /** Briefing resolved from briefingVariants against game flags (overrides context.briefing). */
   briefingOverride?: string;
@@ -103,15 +110,36 @@ const APP_ICONS: Record<string, string> = {
   meldung: '📨',
 };
 
-export function WindowsLevel({ context, onSolved, onCancel, briefingOverride }: WindowsLevelProps) {
+export function WindowsLevel({ context, onSolved, onCancel, onEingabe, inputBlocked = false, briefingOverride }: WindowsLevelProps) {
   const styles = useStyles();
   const briefing = briefingOverride ?? context.briefing;
-  const { emit, retract, solved, resultText, hintsRemaining, visibleHints, showHint } = useGuiLevel({
+  const { emit: emitRoh, retract, solved, resultText, hintsRemaining, visibleHints, showHint } = useGuiLevel({
     context,
     onSolved,
   });
 
-  const renderApp = () => {
+  // Pfeiltasten waehlen ohne Klick aus, deshalb zaehlt auch jede Interaktion.
+  const emit = useCallback((interaktion: string) => {
+    onEingabe?.();
+    emitRoh(interaktion);
+  }, [emitRoh, onEingabe]);
+
+  // [H] steht auf dem Knopf, also muss die Taste es auch tun — ausser dort, wo
+  // ein Buchstabe Eingabe ist (Felder, Auswahllisten, geoeffnete Menues).
+  useEffect(() => {
+    if (inputBlocked) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'h' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.defaultPrevented || e.repeat || solved) return;
+      const ziel = e.target instanceof Element ? e.target : null;
+      if (ziel?.closest('input:not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"], [role="menu"], [role="combobox"]')) return;
+      showHint();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showHint, solved, inputBlocked]);
+
+  const app = () => {
     switch (context.app) {
       case 'taskmanager':
         return (
@@ -214,6 +242,14 @@ export function WindowsLevel({ context, onSolved, onCancel, briefingOverride }: 
     }
   };
 
+  // Manche Apps halten Eingaben erst fuer sich (Formulare, Testverkehr), ohne
+  // sie zu melden. `display: contents` haelt den Rahmen aus dem Layout heraus.
+  const bedienteApp = (
+    <div style={{ display: 'contents' }} onClickCapture={onEingabe} onChangeCapture={onEingabe}>
+      {app()}
+    </div>
+  );
+
   return (
     <div className="border border-terminal-border h-full flex flex-col">
       {/* Header — mirrors the Terminal component */}
@@ -229,18 +265,18 @@ export function WindowsLevel({ context, onSolved, onCancel, briefingOverride }: 
       {/* GUI body, rendered inside Fluent's theme provider */}
       <FluentProvider theme={webDarkTheme} className="flex-1" style={{ background: 'transparent' }}>
         <div className={styles.desktop}>
-          {briefing && <div className={styles.briefing}>{briefing}</div>}
+          {briefing && <div className={styles.briefing}><NarrativeText text={briefing} /></div>}
 
           {/* UAC is a secure-desktop modal — no window chrome. Other apps run in a window. */}
           {context.app === 'uac' ? (
-            renderApp()
+            bedienteApp
           ) : (
             <WindowFrame
               title={context.title}
               icon={<span aria-hidden>{APP_ICONS[context.app] ?? '🖥️'}</span>}
               onClose={onCancel}
             >
-              {renderApp()}
+              {bedienteApp}
             </WindowFrame>
           )}
 
@@ -248,7 +284,7 @@ export function WindowsLevel({ context, onSolved, onCancel, briefingOverride }: 
             <div className={styles.hints}>
               {visibleHints.map((h, i) => (
                 <div key={i} className={styles.hint}>
-                  💡 {h}
+                  <NarrativeText text={hinweisMitSymbol(h)} />
                 </div>
               ))}
             </div>
@@ -258,7 +294,7 @@ export function WindowsLevel({ context, onSolved, onCancel, briefingOverride }: 
             <div className={styles.successOverlay}>
               <div className={styles.successCard}>
                 <div style={{ fontSize: 22, marginBottom: 8 }}>✓ Aufgabe abgeschlossen</div>
-                {resultText && <div style={{ opacity: 0.9 }}>{resultText}</div>}
+                {resultText && <div style={{ opacity: 0.9 }}><NarrativeText text={resultText} /></div>}
               </div>
             </div>
           )}
@@ -270,11 +306,11 @@ export function WindowsLevel({ context, onSolved, onCancel, briefingOverride }: 
         <button
           onClick={showHint}
           disabled={hintsRemaining === 0}
-          className={hintsRemaining > 0 ? 'hover:underline' : 'text-terminal-green-muted'}
+          className={hintsRemaining > 0 ? 'hover:underline' : 'text-terminal-green-dim'}
         >
           [H] Hinweis ({hintsRemaining} übrig)
         </button>
-        <span className="text-terminal-green-muted">[ESC] Abbrechen</span>
+        <span className="text-terminal-green-dim">[ESC] Abbrechen</span>
       </div>
     </div>
   );

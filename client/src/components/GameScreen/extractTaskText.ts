@@ -6,7 +6,7 @@
  */
 export function extractTaskText(markdown?: string): string | undefined {
   if (!markdown) return undefined;
-  const marker = /\*\*Deine Aufgabe:?\*\*:?/i.exec(markdown);
+  const marker = /\*\*Deine (?:erste )?Aufgabe:?\*\*:?/i.exec(markdown);
   if (!marker) return undefined;
   let text = markdown.slice(marker.index + marker[0].length);
   // Stop at the next bold heading or code fence

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { CategoryIconId, CATEGORY_TO_ICON } from './types';
 
 interface CategoryIconProps {
@@ -54,36 +53,17 @@ export function CategoryIcon({
   useAscii = false,
   className = '',
 }: CategoryIconProps) {
-  const [imageError, setImageError] = useState(false);
-
   // Map category string to icon ID
   const iconId: CategoryIconId = CATEGORY_TO_ICON[category] || 'hardware';
-  const imagePath = `/assets/images/icons/${iconId}.png`;
 
-  if (imageError || useAscii) {
-    // Use ASCII or emoji fallback
-    const icon = useAscii ? ASCII_ICONS[iconId] : FALLBACK_ICONS[iconId];
-    return (
-      <span
-        className={`inline-flex items-center justify-center ${SIZE_CLASSES[size]} ${className}`}
-        title={category.replace(/_/g, ' ')}
-      >
-        {icon}
-      </span>
-    );
-  }
+  const icon = useAscii ? ASCII_ICONS[iconId] : FALLBACK_ICONS[iconId];
 
   return (
     <span
       className={`inline-flex items-center justify-center ${SIZE_CLASSES[size]} ${className}`}
       title={category.replace(/_/g, ' ')}
     >
-      <img
-        src={imagePath}
-        alt={category}
-        onError={() => setImageError(true)}
-        className="w-full h-full object-contain"
-      />
+      {icon}
     </span>
   );
 }

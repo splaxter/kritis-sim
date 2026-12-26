@@ -46,7 +46,7 @@ export function LegalPages({ initialPage = 'impressum', onClose }: LegalPagesPro
             onClick={onClose}
             className="text-terminal-danger hover:underline"
           >
-            [X] Schliessen
+            [X] Schließen
           </button>
         </div>
 
@@ -57,7 +57,7 @@ export function LegalPages({ initialPage = 'impressum', onClose }: LegalPagesPro
 
         {/* Footer */}
         <div className="p-3 border-t border-terminal-border text-center text-terminal-green-dim text-xs">
-          [ESC] Schliessen
+          [ESC] Schließen
         </div>
       </div>
     </div>

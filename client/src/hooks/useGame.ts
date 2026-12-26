@@ -1,11 +1,11 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { GameState, EventChoice, GameEvent, Scenario, ScenarioChoice, GameModeId, CampaignId, EventEffects, Skills, SolvedBranch } from '@kritis/shared';
 import {
   createInitialState,
   applyEffects,
-  advanceDay,
-  checkGameOver,
+  finishDay,
 } from '../engine/gameState';
+import { effektDifferenz } from '../engine/effektDifferenz';
 import { calculateScenarioEffects } from '../engine/scenarioEngine';
 import {
   advanceStoryBeat,
@@ -106,6 +106,8 @@ function applyStoryProgression(
 }
 
 interface UseGameReturn {
+  /** Gemessene Aenderung durch die letzte Entscheidung (nur in `result`). */
+  bookedEffects: EventEffects | null;
   state: GameState;
   phase: GamePhase;
   // Event handling
@@ -147,6 +149,16 @@ interface UseGameReturn {
 export function useGame(): UseGameReturn {
   const [state, setState] = useState<GameState>(() => createInitialState());
   const [phase, setPhase] = useState<GamePhase>('menu');
+
+  // Stand vor der letzten Entscheidung. Der Ergebnisbildschirm zeigt die
+  // Differenz; waehrend `result` aendern sich die Werte nicht mehr.
+  const stateRef = useRef(state);
+  useEffect(() => { stateRef.current = state; }, [state]);
+  const [vorEntscheidung, setVorEntscheidung] = useState<GameState | null>(null);
+  const bookedEffects = useMemo(
+    () => (phase === 'result' && vorEntscheidung ? effektDifferenz(vorEntscheidung, state) : null),
+    [phase, vorEntscheidung, state]
+  );
   const [contentType, setContentType] = useState<ContentType>('event');
 
   // Event state
@@ -212,6 +224,7 @@ export function useGame(): UseGameReturn {
   }, []);
 
   const makeChoice = useCallback((choice: EventChoice) => {
+    setVorEntscheidung(stateRef.current);
     setState((prev) => {
       let newState = applyEffects(prev, choice.effects);
 
@@ -266,6 +279,7 @@ export function useGame(): UseGameReturn {
   }, [currentEvent]);
 
   const makeScenarioChoice = useCallback((choice: ScenarioChoice) => {
+    setVorEntscheidung(stateRef.current);
     setState((prev) => {
       // Calculate effects from scenario choice
       const effects = calculateScenarioEffects(choice);
@@ -315,6 +329,7 @@ export function useGame(): UseGameReturn {
     // bei jedem neuen Inhalt zurueckgesetzt, damit nie der Text einer frueheren
     // Loesung an einem spaeteren Ergebnis klebt.
     setLastSolvedBranch(solved ? branch ?? null : null);
+    setVorEntscheidung(stateRef.current);
     // Handle event terminal choice
     if (solved && pendingTerminalChoice) {
       setState((prev) => {
@@ -404,33 +419,26 @@ export function useGame(): UseGameReturn {
     setPhase('playing');
   }, [pendingTerminalChoice, pendingScenarioTerminalChoice, currentEvent, currentScenario]);
 
+  // Ausserhalb des State-Updaters gerechnet: Der Updater setzte „gameover", und
+  // das folgende `setPhase('playing')` nahm es wieder zurueck. Wer die Grenze
+  // riss, spielte dann einfach den naechsten Tag weiter.
   const continueGame = useCallback(() => {
-    setState((prev) => {
-      const newState = advanceDay(prev);
-      const gameOver = checkGameOver(newState);
-      if (gameOver.isOver) {
-        setGameOverReason(gameOver.reason || null);
-        setPhase('gameover');
-      }
-      return newState;
-    });
-
-    if (phase !== 'gameover') {
-      setCurrentEvent(null);
-      setCurrentScenario(null);
-      setLastChoice(null);
-      setLastScenarioChoice(null);
-      setPendingTerminalChoice(null);
-      setPendingScenarioTerminalChoice(null);
-      setPhase('playing');
-    }
-  }, [phase]);
+    const { state: next, gameOver } = finishDay(state);
+    setState(next);
+    setCurrentEvent(null);
+    setCurrentScenario(null);
+    setLastChoice(null);
+    setLastScenarioChoice(null);
+    setPendingTerminalChoice(null);
+    setPendingScenarioTerminalChoice(null);
+    if (gameOver.isOver) setGameOverReason(gameOver.reason || null);
+    setPhase(gameOver.isOver ? 'gameover' : 'playing');
+  }, [state]);
 
   // Skip to next day without showing result screen (used when no content available)
   const skipToNextDay = useCallback(() => {
     setState((prev) => {
-      const newState = advanceDay(prev);
-      const gameOver = checkGameOver(newState);
+      const { state: newState, gameOver } = finishDay(prev);
       if (gameOver.isOver) {
         setGameOverReason(gameOver.reason || null);
         setPhase('gameover');
@@ -504,6 +512,7 @@ export function useGame(): UseGameReturn {
     makeChoice,
     makeScenarioChoice,
     lastSolvedBranch,
+    bookedEffects,
     openTerminal,
     openScenarioTerminal,
     closeTerminal,

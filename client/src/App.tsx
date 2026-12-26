@@ -32,6 +32,7 @@ import { buildRunSummary } from './engine/runSummary';
 import { readMeta, recordRun, MetaProgress } from './engine/metaProgress';
 import { RunSummaryScreen } from './components/RunSummaryScreen';
 import { trackRunStarted, trackRunCompleted, trackLessonCompleted, trackPlayerNamed } from './engine/telemetry';
+import { beiMausbewegung } from './hooks/mausauswahl';
 
 // Lazy load modals - only needed when user opens them
 const SaveLoadModal = lazy(() => import('./components/SaveLoadModal').then(m => ({ default: m.SaveLoadModal })));
@@ -267,12 +268,21 @@ function AppContent() {
     setResumeSave(null); // consumed; the running game re-autosaves from here
   }, [game, resumeSave]);
 
+  const [runLeaveOpen, setRunLeaveOpen] = useState(false);
+  // Rueckfrage vor dem Abbrechen eines Levels, aber nur, wenn darin schon
+  // etwas eingegeben oder angeklickt wurde: vorher geht nichts verloren.
+  const [abbruchOffen, setAbbruchOffen] = useState(false);
+  const levelBenutztRef = useRef(false);
+
   // Keyboard shortcuts for save/load
   useKeyboardShortcuts({
     onSave: useCallback(() => setSaveLoadModal({ show: true, mode: 'save' }), []),
     onLoad: useCallback(() => setSaveLoadModal({ show: true, mode: 'load' }), []),
     onEscape: useCallback(() => setSaveLoadModal(prev => ({ ...prev, show: false })), []),
-    isEnabled: game.phase === 'playing' || game.phase === 'result',
+    // Nicht, waehrend schon ein Dialog offen ist — sonst legt [S] einen zweiten
+    // ueber „Run verlassen?".
+    isEnabled:
+      (game.phase === 'playing' || game.phase === 'result') && !runLeaveOpen && !saveLoadModal.show,
     isModalOpen: saveLoadModal.show,
   });
 
@@ -488,14 +498,12 @@ function AppContent() {
   // and route through executeBack(). The `anyModalOpen` guard makes the global
   // listener a no-op while any overlay is up, so modal-local ESC still wins and
   // there is never a double action.
-  const [runLeaveOpen, setRunLeaveOpen] = useState(false);
-
   // The menu name-prompt is intentionally NOT here: it's a menu-only inline
   // widget (no ESC of its own, zero effect while phase==='menu' since the
   // resolver returns null there) that would otherwise stay `true` into gameplay
   // and disable ALL back-navigation for a player who never named/skipped.
   const anyModalOpen =
-    showIntro || saveLoadModal.show || !!newGamePicker || !!legalPage || runLeaveOpen;
+    showIntro || saveLoadModal.show || !!newGamePicker || !!legalPage || runLeaveOpen || abbruchOffen;
 
   // Memoized so its identity is stable across renders unless a navigation-
   // relevant input actually changes — otherwise the ESC listener effect below
@@ -511,10 +519,25 @@ function AppContent() {
     [anyModalOpen, game.phase, learningCliOnly, game.currentEvent, game.currentScenario]
   );
 
+  useEffect(() => {
+    if (game.phase === 'terminal') return;
+    levelBenutztRef.current = false;
+    // Ein geloestes Windows-Level geht nach 1,6 s von selbst weiter; eine bis
+    // dahin offene Rueckfrage haette dann nichts mehr abzubrechen.
+    setAbbruchOffen(false);
+  }, [game.phase]);
+
+  const levelAbbrechen = useCallback(() => {
+    if (levelBenutztRef.current) setAbbruchOffen(true);
+    else game.closeTerminal(false);
+  }, [game.closeTerminal]);
+  const levelBenutzt = useCallback(() => { levelBenutztRef.current = true; }, []);
+  const abbruchVerwerfen = useCallback(() => setAbbruchOffen(false), []);
+
   const executeBack = useCallback((action: BackAction) => {
     switch (action.kind) {
       case 'cancel-level':
-        game.closeTerminal(false);
+        levelAbbrechen();
         break;
       case 'learning-hub':
         game.clearCurrentContent();
@@ -533,11 +556,13 @@ function AppContent() {
     // Depend on the specific stable useGame methods rather than the whole `game`
     // object (a fresh literal each render) so executeBack — and the ESC effect
     // that lists it — stay stable.
-  }, [game.closeTerminal, game.clearCurrentContent, game.returnToMenu, playerId]);
+  }, [levelAbbrechen, game.clearCurrentContent, game.returnToMenu, playerId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // Ein offenes Menue im Windows-Level schliesst zuerst sich selbst.
+      if (e.defaultPrevented) return;
       if (!backAction) return; // modal open or forward-only phase → do nothing
       e.preventDefault();
       executeBack(backAction);
@@ -582,7 +607,7 @@ function AppContent() {
           {resumeSave && (
             <button
               onClick={handleResume}
-              onMouseEnter={() => setMenuIndex(menuItems.indexOf('continue'))}
+              onMouseMove={beiMausbewegung(() => setMenuIndex(menuItems.indexOf('continue')))}
               className={`w-full p-4 border transition-colors text-lg mb-2 ${
                 menuIndex === menuItems.indexOf('continue')
                   ? 'border-terminal-green bg-terminal-bg-highlight'
@@ -601,7 +626,7 @@ function AppContent() {
           )}
           <button
             onClick={() => setNewGamePicker('experience')}
-            onMouseEnter={() => setMenuIndex(menuItems.indexOf('new'))}
+            onMouseMove={beiMausbewegung(() => setMenuIndex(menuItems.indexOf('new')))}
             className={`w-full p-4 border transition-colors text-lg mb-2 ${
               menuIndex === menuItems.indexOf('new')
                 ? 'border-terminal-green bg-terminal-bg-highlight'
@@ -612,7 +637,7 @@ function AppContent() {
           </button>
           <button
             onClick={() => handleModeSelect('learning')}
-            onMouseEnter={() => setMenuIndex(menuItems.indexOf('learning'))}
+            onMouseMove={beiMausbewegung(() => setMenuIndex(menuItems.indexOf('learning')))}
             className={`w-full p-3 border transition-colors mb-2 ${
               menuIndex === menuItems.indexOf('learning')
                 ? 'border-terminal-green bg-terminal-bg-highlight'
@@ -626,7 +651,7 @@ function AppContent() {
           </button>
           <button
             onClick={() => setSaveLoadModal({ show: true, mode: 'load' })}
-            onMouseEnter={() => setMenuIndex(menuItems.indexOf('saves'))}
+            onMouseMove={beiMausbewegung(() => setMenuIndex(menuItems.indexOf('saves')))}
             className={`w-full p-3 border transition-colors ${
               menuIndex === menuItems.indexOf('saves')
                 ? 'border-terminal-info bg-terminal-bg-highlight text-terminal-green'
@@ -991,6 +1016,7 @@ function AppContent() {
         lastChoice={game.lastChoice}
         lastScenarioChoice={game.lastScenarioChoice}
         lastSolvedBranch={game.lastSolvedBranch}
+        bookedEffects={game.bookedEffects}
         characters={tokenMap}
         onChoice={(choice) => {
           const opensTerminal = choice.terminalCommand && game.currentEvent?.terminalContext;
@@ -1014,12 +1040,14 @@ function AppContent() {
         onTerminalSolved={(skillGain, setsFlags, solutionEffects, branch) =>
           game.closeTerminal(true, skillGain, setsFlags, solutionEffects, branch)
         }
-        onTerminalCancel={() => game.closeTerminal(false)}
+        onTerminalCancel={levelAbbrechen}
+        onLevelEingabe={levelBenutzt}
         onTerminalFlagsSet={game.setRunFlags}
         onSave={() => setSaveLoadModal({ show: true, mode: 'save' })}
         onLoad={() => setSaveLoadModal({ show: true, mode: 'load' })}
         backAction={backAction}
         onBack={() => backAction && executeBack(backAction)}
+        inputBlocked={anyModalOpen}
       />
 
       {/* Confirm leaving an active run → main menu (preserves the run). */}
@@ -1027,6 +1055,17 @@ function AppContent() {
         <RunLeaveDialog
           onContinue={() => setRunLeaveOpen(false)}
           onLeave={() => executeBack({ kind: 'main-menu', label: 'Zum Hauptmenü' })}
+        />
+      )}
+
+      {abbruchOffen && (
+        <RunLeaveDialog
+          was="aufgabe"
+          onContinue={abbruchVerwerfen}
+          onLeave={() => {
+            setAbbruchOffen(false);
+            game.closeTerminal(false);
+          }}
         />
       )}
 

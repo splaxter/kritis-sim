@@ -61,6 +61,18 @@ describe('StatsBar — die Aufgabe hat Vorrang', () => {
     expect(screen.getByText(/BURNOUT-GEFAHR/)).toBeInTheDocument();
   });
 
+  it('im Level gilt das Einklappen auf jeder Breite, beim Entscheiden nur schmal', () => {
+    const { rerender } = render(<StatsBar state={zustand()} />);
+    const schalter = () => screen.getByRole('button', { name: /Skills & Beziehungen/i });
+    const details = () => document.getElementById('statsbar-details');
+    expect(schalter()).toHaveClass('sm:hidden');
+    expect(details()).toHaveClass('sm:grid');
+    rerender(<StatsBar state={zustand()} imLevel />);
+    expect(schalter()).not.toHaveClass('sm:hidden');
+    expect(details()).toHaveClass('hidden');
+    expect(details()).not.toHaveClass('sm:grid');
+  });
+
   it('der Lernmodus hat diesen Kopf gar nicht', () => {
     render(<StatsBar state={zustand({ gameMode: 'learning' })} />);
     expect(screen.queryByRole('button', { name: /Skills & Beziehungen/i })).toBeNull();

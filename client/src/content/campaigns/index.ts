@@ -15,9 +15,10 @@ const CAMPAIGNS: Record<CampaignId, CampaignDefinition> = {
   kataster: katasterCampaign,
 };
 
-/** Preferred display order in the campaign picker — chronological by release.
+/** Preferred display order in the campaign picker — the open ones
+ *  first, so the secret one leaves no gap in the numbers (menu.eyebrow).
  *  Only a SORT key, never the source of the list (see listCampaigns). */
-const CAMPAIGN_ORDER: CampaignId[] = ['probation', 'audit-trail', 'kataster'];
+const CAMPAIGN_ORDER: CampaignId[] = ['probation', 'kataster', 'audit-trail'];
 
 export function getCampaign(id: CampaignId): CampaignDefinition {
   return CAMPAIGNS[id] ?? probationCampaign;
@@ -43,7 +44,7 @@ export function listCampaigns(): CampaignDefinition[] {
 /**
  * What the campaign picker may show: every non-hidden campaign, plus the hidden
  * ones this player has already unlocked (ids from engine/unlocks). Order is the
- * registry order, so an unlocked secret slots into its release position.
+ * registry order, so an unlocked secret follows the open campaigns.
  */
 export function listVisibleCampaigns(
   unlockedIds: readonly string[] = []

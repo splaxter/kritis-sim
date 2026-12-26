@@ -44,6 +44,7 @@ describe('GameScreen — der erreichte Zweig erreicht JEDEN Ergebnisbildschirm',
           jsx,
           `<${komponente}> Nr. ${i + 1} reicht solvedBranch nicht durch:\n${jsx}`
         ).toContain('solvedBranch=');
+        expect(jsx, 'ohne die Messung zeigt der Kasten Zahlen aus dem Inhalt').toContain('bookedEffects=');
       });
     }
   );
